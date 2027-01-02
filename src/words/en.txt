@@ -275,3 +275,4 @@ Its driver gave up, so the picture stands still. Please close Roblox and start i
 Now: graphics {} of 10, for {} fps.
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
+Roblox pages

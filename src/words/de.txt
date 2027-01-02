@@ -275,3 +275,4 @@ Ihr Treiber hat aufgegeben, darum steht das Bild still. Bitte schließ Roblox un
 Jetzt: Grafik {} von 10, für {} fps.
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
+Roblox pages

@@ -275,3 +275,4 @@ Roblox 正在使用 OpenGL
 现在：画质 {} / 10，目标 {} fps。
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
+Roblox pages

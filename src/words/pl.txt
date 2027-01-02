@@ -275,3 +275,4 @@ Jej sterownik się poddał i obraz stoi. Zamknij Roblox i uruchom go ponownie.
 Teraz: grafika {} z 10, dla {} fps.
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
+Roblox pages

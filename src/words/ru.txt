@@ -275,3 +275,4 @@ Vulkan быстрее, но ему нужен драйвер видеокарт�
 Сейчас: графика {} из 10, цель {} fps.
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
+Roblox pages

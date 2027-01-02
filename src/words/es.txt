@@ -275,3 +275,4 @@ Su controlador dejó de responder y la imagen se quedó quieta. Cierra Roblox y 
 Ahora: gráficos {} de 10, para {} fps.
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
+Roblox pages

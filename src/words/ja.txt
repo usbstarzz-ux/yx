@@ -275,3 +275,4 @@ Roblox は OpenGL を使っています
 現在：グラフィック {} / 10、目標 {} fps。
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
+Roblox pages

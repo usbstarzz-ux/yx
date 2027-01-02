@@ -55,6 +55,7 @@ pub enum Act {
     OwnUpdates(bool),
     Links(bool),
     LowMemory(bool),
+    Page(&'static str),
 }
 
 #[derive(Clone, Default, PartialEq, Debug)]
@@ -424,6 +425,9 @@ impl Board {
             Act::OwnUpdates(on) => self.change(|settings| settings.own_updates = on),
             Act::Links(on) => self.take_links(on),
             Act::LowMemory(on) => self.change(|settings| settings.low_memory = on),
+            Act::Page(url) => {
+                let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+            }
         }
     }
 

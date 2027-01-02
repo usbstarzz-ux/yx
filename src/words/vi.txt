@@ -275,3 +275,4 @@ Driver của nó đã bỏ cuộc nên hình đứng yên. Hãy đóng Roblox r�
 Hiện tại: đồ họa {} trên 10, cho {} fps.
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
+Roblox pages

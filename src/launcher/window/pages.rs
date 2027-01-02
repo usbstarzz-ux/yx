@@ -566,6 +566,14 @@ fn online(painter: &mut Painter, shown: &Shown) {
         Spot::Do(Act::Links(!settings.links)),
         settings.links,
     );
+    painter.section(&say!("Roblox pages"));
+    painter.button(Spot::Do(Act::Page("https://www.roblox.com/users/profile")), &say!("Profile"), true);
+    painter.button(Spot::Do(Act::Page("https://www.roblox.com/users/friends")), &say!("Friends"), true);
+    painter.button(Spot::Do(Act::Page("https://www.roblox.com/users/profile#!/inventory")), &say!("Inventory"), true);
+    painter.button(Spot::Do(Act::Page("https://www.roblox.com/users/favorites#!/places")), &say!("Favorites"), true);
+    painter.button(Spot::Do(Act::Page("https://www.roblox.com/communities")), &say!("Groups"), true);
+    painter.button(Spot::Do(Act::Page("https://www.roblox.com/my/messages")), &say!("Messages"), true);
+    painter.button(Spot::Do(Act::Page("https://www.roblox.com/my/account")), &say!("Settings"), true);
 }
 
 fn system_page(painter: &mut Painter, shown: &Shown) {
