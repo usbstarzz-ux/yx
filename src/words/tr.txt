@@ -210,7 +210,9 @@ Kişi bul
 Adlar en az üç harflidir.
 Bu adda kimse yok.
 Özel sunucular
-Bu oyunda henüz hiç yok. Oluşturmak için oyunu tarayıcında aç.
+You have none in this game yet.
+Make a private server
+Making your private server...
 Arkadaşlarının sunucuları
 Herkese açık sunucular
 Şu anda bunu kimse oynamıyor.
@@ -224,7 +226,7 @@ Roblox zamanında yanıt vermedi.
 Roblox'a ulaşılamıyor.
 Roblox anlamsız bir yanıt verdi.
 Roblox bunu yalnızca giriş yaptığında gösterir.
-Roblox önce bir güvenlik kontrolü istiyor. Bunu tarayıcında yap.
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox buna izin vermiyor.
 Roblox bu sayfayı tanımıyor.
 Roblox yeniden denemeden önce kısa bir ara istiyor.
@@ -234,7 +236,7 @@ Bu oyuncu envanterini gizli tutuyor.
 Senin
 {} Robux
 Bu oyun geçiş satmıyor.
-Geçişler Roblox'un kendi sayfasında, tarayıcında satın alınır.
+Passes are bought on Roblox's own page.
 Profil
 Envanter
 Favoriler

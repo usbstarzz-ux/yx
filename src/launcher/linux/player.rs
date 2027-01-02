@@ -122,6 +122,7 @@ pub fn launch(
     link: Option<&str>,
     settings: &Settings,
     picked: &Picked,
+    card_cap: Option<u64>,
 ) -> Fallible<bool> {
     if runs(app) {
         return Ok(true);
@@ -142,7 +143,7 @@ pub fn launch(
     remove_empty_folders_of_earlier_starts();
 
     let (ready, signal) = std::io::pipe().map_err(explain)?;
-    let mut child = command(app, link, settings, picked, &signal)
+    let mut child = command(app, link, settings, picked, card_cap, &signal)
         .stderr(errors)
         .spawn()
         .map_err(explain)?;
@@ -162,7 +163,7 @@ pub fn launch(
     ))
 }
 
-fn variables(settings: &Settings, picked: &Picked) -> Vec<(&'static str, String)> {
+fn variables(settings: &Settings, picked: &Picked, card_cap: Option<u64>) -> Vec<(&'static str, String)> {
     let on = |value: bool| if value { "on" } else { "off" };
     let percent = if settings.low_memory {
         50
@@ -209,6 +210,9 @@ fn variables(settings: &Settings, picked: &Picked) -> Vec<(&'static str, String)
         ("MIMALLOC_PAGE_FULL_RETAIN", "0".into()),
         ("MIMALLOC_PAGE_COMMIT_ON_DEMAND", "1".into()),
     ];
+    if let Some(cap) = card_cap {
+        variables.push(("YX_CARD_MEMORY", cap.to_string()));
+    }
     if picked.way == Way::OpenGl {
         variables.push(("mesa_glthread", "true".into()));
         if std::env::var_os("DRI_PRIME").is_none() {
@@ -223,6 +227,7 @@ fn command(
     link: Option<&str>,
     settings: &Settings,
     picked: &Picked,
+    card_cap: Option<u64>,
     signal: &PipeWriter,
 ) -> Command {
     let this = std::env::current_exe()
@@ -238,7 +243,7 @@ fn command(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .process_group(0);
-    for (name, value) in variables(settings, picked) {
+    for (name, value) in variables(settings, picked, card_cap) {
         if std::env::var_os(name).is_none() {
             command.env(name, value);
         }
@@ -324,7 +329,7 @@ mod tests {
         };
         let value = |settings: &Settings, name: &str| {
             let picked = Picked::new(settings, &facts);
-            let variables = variables(settings, &picked);
+            let variables = variables(settings, &picked, None);
             let found = variables.into_iter().find(|(key, _)| *key == name);
             found.map_or("-".to_string(), |(_, value)| value)
         };

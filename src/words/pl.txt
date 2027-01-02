@@ -210,7 +210,9 @@ Szukaj ludzi
 Nazwy mają co najmniej trzy litery.
 Nikt się tak nie nazywa.
 Serwery prywatne
-Nie masz jeszcze żadnego w tej grze. Otwórz ją w przeglądarce, aby go utworzyć.
+You have none in this game yet.
+Make a private server
+Making your private server...
 Serwery ze znajomymi
 Serwery publiczne
 W tej chwili nikt w to nie gra.
@@ -224,7 +226,7 @@ Roblox nie odpowiedział na czas.
 Nie można połączyć się z Roblox.
 Roblox dał niezrozumiałą odpowiedź.
 Roblox pokazuje to tylko po zalogowaniu.
-Roblox chce najpierw sprawdzić bezpieczeństwo. Zrób to w przeglądarce.
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox na to nie pozwala.
 Roblox nie zna tej strony.
 Roblox chce krótkiej przerwy przed kolejną próbą.
@@ -234,7 +236,7 @@ Ten gracz ma prywatny ekwipunek.
 Masz to
 {} Robux
 Ta gra nie sprzedaje karnetów.
-Karnety kupuje się na stronie Roblox, w przeglądarce.
+Passes are bought on Roblox's own page.
 Profil
 Ekwipunek
 Ulubione

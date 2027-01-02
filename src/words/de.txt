@@ -210,7 +210,9 @@ Leute finden
 Namen haben mindestens drei Buchstaben.
 Niemand heißt so.
 Private Server
-Du hast in diesem Spiel noch keinen. Öffne es im Browser, um einen zu erstellen.
+You have none in this game yet.
+Make a private server
+Making your private server...
 Server mit deinen Freunden
 Öffentliche Server
 Gerade spielt das niemand.
@@ -224,7 +226,7 @@ Roblox hat nicht rechtzeitig geantwortet.
 Roblox ist nicht erreichbar.
 Roblox hat eine unverständliche Antwort gegeben.
 Das zeigt Roblox nur, wenn du angemeldet bist.
-Roblox will zuerst eine Sicherheitsprüfung. Mach sie bitte im Browser.
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox erlaubt das nicht.
 Roblox kennt diese Seite nicht.
 Roblox braucht vor dem nächsten Versuch eine kurze Pause.
@@ -234,7 +236,7 @@ Dieser Spieler hält sein Inventar privat.
 Gehört dir
 {} Robux
 Dieses Spiel verkauft keine Pässe.
-Pässe kaufst du auf der Seite von Roblox, in deinem Browser.
+Passes are bought on Roblox's own page.
 Profil
 Inventar
 Favoriten

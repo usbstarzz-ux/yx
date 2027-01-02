@@ -48,7 +48,13 @@ fetch -qo - https://raw.githubusercontent.com/usbstarzz-ux/yx/main/install-bsd.s
 
 yx is not made or endorsed by Roblox.
 
-**Contents:** [What's new](#whats-new-in-018) · [Install](#install) · [What yx opens](#what-yx-opens) · [Modes and graphics](#modes-and-graphics) · [Too slow?](#too-slow) · [Laptops](#laptops) · [Pages inside Roblox](#pages-inside-roblox) · [Voice chat](#voice-chat) · [VR](#vr) · [Languages](#languages) · [Speed](#speed) · [Servers and ping](#servers-and-ping) · [Graphics cards](#graphics-cards) · [Fair play](#fair-play) · [What does not work](#what-does-not-work) · [Commands](#commands) · [Update and remove](#update-and-remove)
+**Contents:** [What's new](#whats-new-in-019) · [Install](#install) · [What yx opens](#what-yx-opens) · [Modes and graphics](#modes-and-graphics) · [Too slow?](#too-slow) · [Laptops](#laptops) · [Pages inside Roblox](#pages-inside-roblox) · [Voice chat](#voice-chat) · [VR](#vr) · [Languages](#languages) · [Speed](#speed) · [Servers and ping](#servers-and-ping) · [Graphics cards](#graphics-cards) · [Fair play](#fair-play) · [What does not work](#what-does-not-work) · [Commands](#commands) · [Update and remove](#update-and-remove)
+
+## What's new in 0.1.9
+
+- **Make private servers inside Roblox.** A game's Servers page in yx now has **Make a private server**; private servers no longer need a browser.
+- **No more "Open in browser" button** on the Roblox pages yx draws.
+- **A limit on graphics-card memory.** Roblox is now told a capped amount of graphics-card memory it may use: on cards with their own 3 GB or more, half of it (at least 2 GB, at most 4 GB); in **Use less memory** mode, 2 GB. This is set automatically with every launch.
 
 ## What's new in 0.1.8
 

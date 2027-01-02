@@ -210,7 +210,9 @@ Tìm người
 Tên có ít nhất ba chữ cái.
 Không ai có tên này.
 Máy chủ riêng
-Bạn chưa có máy chủ nào trong game này. Mở nó trong trình duyệt để tạo.
+You have none in this game yet.
+Make a private server
+Making your private server...
 Máy chủ có bạn bè
 Máy chủ công cộng
 Hiện không có ai chơi.
@@ -224,7 +226,7 @@ Roblox không trả lời kịp.
 Không kết nối được với Roblox.
 Roblox trả lời không hiểu được.
 Roblox chỉ hiện mục này khi bạn đã đăng nhập.
-Roblox cần kiểm tra bảo mật trước. Hãy làm việc đó trong trình duyệt.
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox không cho phép điều này.
 Roblox không biết trang này.
 Roblox cần nghỉ một chút trước lần thử tới.
@@ -234,7 +236,7 @@ Người chơi này để kho đồ riêng tư.
 Của bạn
 {} Robux
 Game này không bán vé.
-Vé được mua trên trang của Roblox, trong trình duyệt.
+Passes are bought on Roblox's own page.
 Hồ sơ
 Kho đồ
 Yêu thích

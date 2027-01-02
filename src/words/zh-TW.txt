@@ -210,7 +210,9 @@ Roblox 上沒有這個遊戲。
 名稱至少要有三個字母。
 沒有人叫這個名稱。
 私人伺服器
-你在這個遊戲裡還沒有。在瀏覽器中開啟它就能建立。
+You have none in this game yet.
+Make a private server
+Making your private server...
 有好友的伺服器
 公開伺服器
 現在沒有人在玩。
@@ -224,7 +226,7 @@ Roblox 沒有及時回應。
 無法連上 Roblox。
 Roblox 給了無法理解的回應。
 登入後 Roblox 才會顯示這個。
-Roblox 要先做安全驗證。請在瀏覽器中完成。
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox 不允許這樣做。
 Roblox 上沒有這個頁面。
 Roblox 希望稍等一下再試。
@@ -234,7 +236,7 @@ Roblox 回傳了錯誤 {}。
 已擁有
 {} Robux
 這個遊戲不賣通行證。
-通行證要在瀏覽器裡的 Roblox 頁面購買。
+Passes are bought on Roblox's own page.
 個人檔案
 物品欄
 最愛

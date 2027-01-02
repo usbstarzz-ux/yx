@@ -91,7 +91,7 @@ impl Service {
             .any(|(name, _)| name.to_ascii_lowercase().starts_with("rblx-challenge"))
         {
             return Err(say!(
-                "Roblox wants a security check first. Please do this in your browser."
+                "Roblox wants a security check first. Please complete it on roblox.com and try again."
             ));
         }
         let text = String::from_utf8_lossy(&answer);
@@ -111,7 +111,7 @@ impl Service {
             };
             if needs_step {
                 return Err(say!(
-                    "Roblox wants a security check first. Please do this in your browser."
+                    "Roblox wants a security check first. Please complete it on roblox.com and try again."
                 ));
             }
             return Ok(());
@@ -278,7 +278,7 @@ fn understood(head: &Response, body: Vec<u8>) -> Result<Json, String> {
             .ok_or_else(|| say!("Roblox gave an answer that makes no sense.")),
         401 => Err(say!("Roblox shows this only when you are signed in.")),
         REFUSED if wants_a_check => Err(say!(
-            "Roblox wants a security check first. Please do this in your browser."
+            "Roblox wants a security check first. Please complete it on roblox.com and try again."
         )),
         REFUSED => Err(say!("Roblox does not allow this.")),
         404 => Err(say!("Roblox does not know this page.")),

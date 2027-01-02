@@ -1,5 +1,16 @@
 # Changes
 
+## 0.1.9 (2 January 2027)
+
+**Added**
+
+- **Make a private server** on a game's Servers page inside yx, without a browser.
+
+**Changed**
+
+- The "Open in browser" button is gone from Roblox pages drawn by yx.
+- yx caps the graphics-card memory it tells Roblox about, set automatically at launch: dedicated cards with 3 GB or more get half their memory (2 GB minimum, 4 GB maximum); **Use less memory** mode uses 2 GB.
+
 ## 0.1.8 (1 January 2027)
 
 **Fixed**

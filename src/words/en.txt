@@ -210,7 +210,9 @@ Find people
 Names have at least three letters.
 Nobody has this name.
 Private servers
-You have none in this game yet. Open it in your browser to make one.
+You have none in this game yet.
+Make a private server
+Making your private server...
 Servers with your friends
 Public servers
 Nobody plays this at the moment.
@@ -224,7 +226,7 @@ Roblox did not answer in time.
 Roblox cannot be reached.
 Roblox gave an answer that makes no sense.
 Roblox shows this only when you are signed in.
-Roblox wants a security check first. Please do this in your browser.
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox does not allow this.
 Roblox does not know this page.
 Roblox wants a short break before the next look.
@@ -234,7 +236,7 @@ This player keeps the inventory private.
 Yours
 {} Robux
 This game sells no passes.
-Passes are bought on Roblox's own page, in your browser.
+Passes are bought on Roblox's own page.
 Profile
 Inventory
 Favorites

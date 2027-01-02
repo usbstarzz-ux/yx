@@ -210,7 +210,9 @@ Roblox にこのゲームはありません。
 名前は 3 文字以上です。
 この名前の人はいません。
 プライベートサーバー
-このゲームにはまだありません。作るにはブラウザーで開いてください。
+You have none in this game yet.
+Make a private server
+Making your private server...
 フレンドがいるサーバー
 公開サーバー
 今は誰もプレイしていません。
@@ -224,7 +226,7 @@ Roblox が時間内に応答しませんでした。
 Roblox につながりません。
 Roblox から意味の通らない応答が来ました。
 Roblox はログイン中だけこれを表示します。
-先に Roblox のセキュリティ確認が必要です。ブラウザーで済ませてください。
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox が許可していません。
 Roblox にこのページはありません。
 Roblox が少し待つよう求めています。
@@ -234,7 +236,7 @@ Roblox がエラー {} を返しました。
 所有済み
 {} Robux
 このゲームにパスはありません。
-パスはブラウザーで、Roblox のページから買えます。
+Passes are bought on Roblox's own page.
 プロフィール
 持ち物
 お気に入り

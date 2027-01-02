@@ -210,7 +210,9 @@ Cari orang
 Nama minimal tiga huruf.
 Tidak ada yang bernama ini.
 Server pribadi
-Kamu belum punya di game ini. Buka di browser untuk membuatnya.
+You have none in this game yet.
+Make a private server
+Making your private server...
 Server bersama temanmu
 Server publik
 Saat ini tidak ada yang memainkannya.
@@ -224,7 +226,7 @@ Roblox tidak menjawab tepat waktu.
 Roblox tidak bisa dihubungi.
 Roblox memberi jawaban yang tidak masuk akal.
 Roblox hanya menampilkan ini kalau kamu sudah masuk.
-Roblox meminta pemeriksaan keamanan dulu. Lakukan di browser.
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox tidak mengizinkan ini.
 Roblox tidak mengenal halaman ini.
 Roblox minta jeda sebentar sebelum mencoba lagi.
@@ -234,7 +236,7 @@ Pemain ini merahasiakan inventarisnya.
 Milikmu
 {} Robux
 Game ini tidak menjual pass.
-Pass dibeli di halaman Roblox sendiri, di browser.
+Passes are bought on Roblox's own page.
 Profil
 Inventaris
 Favorit

@@ -111,6 +111,46 @@ pub fn servers(service: &Service, place: u64, kind: Kind) -> Result<Vec<Server>,
     Ok(servers)
 }
 
+pub fn make_private_server(service: &Service, universe: u64, name: &str) -> Result<(), String> {
+    let path = format!("/v1/games/vip-servers/{universe}");
+    let body = format!(
+        "{{\"name\":{},\"newJoinCode\":true}}",
+        quoted(name)
+    );
+    let answer = service.post("games", &path, &body);
+    match answer {
+        Ok(_) => Ok(()),
+        Err(reason) => {
+            let body = format!(
+                "{{\"name\":{},\"expectedPrice\":0,\"newJoinCode\":true}}",
+                quoted(name)
+            );
+            service
+                .post("games", &path, &body)
+                .map(|_| ())
+                .map_err(|_| reason)
+        }
+    }
+}
+
+fn quoted(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for letter in text.chars() {
+        match letter {
+            '"' => out.push_str("\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            letter if letter < ' ' => out.push_str(&format!("\\u{:04x}", letter as u32)),
+            letter => out.push(letter),
+        }
+    }
+    out.push('"');
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

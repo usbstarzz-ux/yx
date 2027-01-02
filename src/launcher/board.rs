@@ -678,7 +678,22 @@ impl Board {
         } else {
             link
         };
-        if player::launch(&self.place.app(), link.as_deref(), &settings, &picked)? {
+        let hardware = self.read_hardware();
+        let card_cap = if settings.low_memory {
+            Some(2048)
+        } else {
+            hardware.card.as_ref().and_then(|card| {
+                (!card.shares_memory && card.memory >= (3 << 30))
+                    .then(|| ((card.memory / 2).clamp(2 << 30, 4 << 30)) >> 20)
+            })
+        };
+        if player::launch(
+            &self.place.app(),
+            link.as_deref(),
+            &settings,
+            &picked,
+            card_cap,
+        )? {
             self.place.opened();
         }
         Ok(())

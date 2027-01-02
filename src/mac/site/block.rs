@@ -47,6 +47,7 @@ pub enum Action {
     SignIn,
     SignOut,
     Focus(usize),
+    MakePrivateServer(u64),
 }
 
 #[derive(Clone, Debug)]

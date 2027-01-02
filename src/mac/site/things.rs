@@ -219,6 +219,6 @@ pub fn passes(page: &Where, service: &Service, _: &str) -> Answer {
         let note = say!("This game sells no passes.");
         return Ok(vec![Block::Note(note)].into());
     }
-    let note = say!("Passes are bought on Roblox's own page, in your browser.");
+    let note = say!("Passes are bought on Roblox's own page.");
     Ok(vec![Block::Note(note), Block::Grid(Tiles::Things, tiles)].into())
 }

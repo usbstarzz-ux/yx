@@ -210,7 +210,9 @@ Trova persone
 I nomi hanno almeno tre lettere.
 Nessuno si chiama così.
 Server privati
-In questo gioco non ne hai ancora. Aprilo nel browser per crearne uno.
+You have none in this game yet.
+Make a private server
+Making your private server...
 Server con i tuoi amici
 Server pubblici
 Al momento non ci gioca nessuno.
@@ -224,7 +226,7 @@ Roblox non ha risposto in tempo.
 Roblox non è raggiungibile.
 Roblox ha dato una risposta senza senso.
 Roblox lo mostra solo se hai fatto l'accesso.
-Roblox vuole prima un controllo di sicurezza. Fallo nel tuo browser.
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox non lo permette.
 Roblox non conosce questa pagina.
 Roblox vuole una breve pausa prima di riprovare.
@@ -234,7 +236,7 @@ Questo giocatore tiene privato l'inventario.
 È tuo
 {} Robux
 Questo gioco non vende pass.
-I pass si comprano sulla pagina di Roblox, nel tuo browser.
+Passes are bought on Roblox's own page.
 Profilo
 Inventario
 Preferiti

@@ -175,12 +175,17 @@ unsafe fn usable_cards(inst: usize) -> Vec<(usize, vk::PhysicalDeviceProperties)
 }
 
 fn own_memory(memory: &vk::PhysicalDeviceMemoryProperties) -> u64 {
-    memory.heaps[..memory.heap_count as usize]
+    let most = memory.heaps[..memory.heap_count as usize]
         .iter()
         .filter(|heap| heap.flags & 1 != 0)
         .map(|heap| heap.size)
         .max()
-        .unwrap_or(0)
+        .unwrap_or(0);
+    let cap = std::env::var("YX_CARD_MEMORY")
+        .ok()
+        .and_then(|bytes| bytes.parse::<u64>().ok())
+        .map(|megabytes| megabytes << 20);
+    cap.map_or(most, |cap| most.min(cap))
 }
 
 unsafe fn open() -> Option<Gpu> {

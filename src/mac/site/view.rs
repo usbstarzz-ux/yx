@@ -146,12 +146,8 @@ impl Page {
         }
         painter.pen.state.clip = whole;
         painter.mouse = self.mouse;
-        let here = self.now.as_ref().map_or(String::new(), Where::address);
         let mut right = left + wide;
-        for button in [
-            Button::quiet(say!("Open in browser"), Action::Browser(here)),
-            Button::quiet(say!("Look again"), Action::Again),
-        ] {
+        for button in [Button::quiet(say!("Look again"), Action::Again)] {
             let button_width = painter.button_width(&button);
             right -= button_width;
             painter.button(rect(right, 14.0, button_width, 34.0), &button);
@@ -330,6 +326,29 @@ fn carry_out(service: &Service, deed: &Deed) -> Result<(), String> {
     .map(|_| ())
 }
 
+unsafe fn make_private_server(me: Id, universe: u64) {
+    let (round, service) = {
+        let mut page = page(me);
+        let Some(service) = page.service.clone() else {
+            return;
+        };
+        page.note = Some(say!("Making your private server..."));
+        (page.round, service)
+    };
+    redraw(me);
+    objc_retain(me);
+    std::thread::spawn(move || {
+        let result = crate::mac::net::games::make_private_server(&service, universe, "My server");
+        on_main(move || {
+            if page(me).round == round {
+                page(me).note = result.err();
+                look(me);
+            }
+            objc_release(me);
+        });
+    });
+}
+
 unsafe fn perform(me: Id, deed: Deed) {
     let (round, service) = {
         let mut page = page(me);
@@ -402,6 +421,10 @@ unsafe fn activate(me: Id, action: Action) {
             }
             web::forget_cookies_around(me);
             go(me, Where::Login, 0.0);
+        }
+        Action::MakePrivateServer(universe) => {
+            make_private_server(me, universe);
+            return;
         }
     }
     redraw(me);

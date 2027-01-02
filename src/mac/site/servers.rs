@@ -4,17 +4,26 @@ use crate::mac::net::games::{self, Kind, Server, Signal};
 use crate::words::say;
 
 pub fn private(page: &Where, service: &Service, _: &str) -> Answer {
-    let place = place_of(&game(page, service)?);
+    let game = game(page, service)?;
+    let place = place_of(&game);
+    let universe = game.get("id").number() as u64;
     let title = Block::Title(say!("Private servers"), None);
+    let make = Block::Choices(vec![(
+        say!("Make a private server"),
+        Action::MakePrivateServer(universe),
+        false,
+    )]);
     let servers = match games::servers(service, place, Kind::Private) {
         Ok(servers) => servers,
-        Err(reason) => return Ok(vec![title, Block::Note(reason)].into()),
+        Err(reason) => return Ok(vec![title, make, Block::Note(reason)].into()),
     };
     if servers.is_empty() {
-        let note = say!("You have none in this game yet. Open it in your browser to make one.");
-        return Ok(vec![title, Block::Note(note)].into());
+        let note = say!("You have none in this game yet.");
+        return Ok(vec![title, make, Block::Note(note)].into());
     }
-    Ok(with_rows(title, &servers, Kind::Private, place))
+    let mut found = with_rows(title, &servers, Kind::Private, place);
+    found.blocks.insert(1, make);
+    Ok(found)
 }
 
 pub fn friends(page: &Where, service: &Service, _: &str) -> Answer {

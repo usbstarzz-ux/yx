@@ -210,7 +210,9 @@ Mensen zoeken
 Namen hebben minstens drie letters.
 Niemand heet zo.
 Privéservers
-Je hebt er nog geen in deze game. Open hem in je browser om er een te maken.
+You have none in this game yet.
+Make a private server
+Making your private server...
 Servers met je vrienden
 Openbare servers
 Op dit moment speelt niemand dit.
@@ -224,7 +226,7 @@ Roblox antwoordde niet op tijd.
 Roblox is niet bereikbaar.
 Roblox gaf een onbegrijpelijk antwoord.
 Roblox toont dit alleen als je bent ingelogd.
-Roblox wil eerst een veiligheidscontrole. Doe die in je browser.
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox staat dit niet toe.
 Roblox kent deze pagina niet.
 Roblox wil een korte pauze voor de volgende poging.
@@ -234,7 +236,7 @@ Deze speler houdt de inventaris privé.
 Van jou
 {} Robux
 Deze game verkoopt geen passes.
-Passes koop je op de pagina van Roblox zelf, in je browser.
+Passes are bought on Roblox's own page.
 Profiel
 Inventaris
 Favorieten

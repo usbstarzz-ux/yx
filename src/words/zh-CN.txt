@@ -210,7 +210,9 @@ Roblox 上没有这个游戏。
 名字至少要有三个字母。
 没有人叫这个名字。
 私人服务器
-你在这个游戏里还没有。在浏览器中打开它就能创建。
+You have none in this game yet.
+Make a private server
+Making your private server...
 有好友的服务器
 公共服务器
 现在没有人在玩。
@@ -224,7 +226,7 @@ Roblox 没有及时响应。
 无法连接 Roblox。
 Roblox 给出了无法理解的回答。
 登录后 Roblox 才会显示这个。
-Roblox 要先做安全验证。请在浏览器中完成。
+Roblox wants a security check first. Please complete it on roblox.com and try again.
 Roblox 不允许这样做。
 Roblox 上没有这个页面。
 Roblox 希望稍等片刻再试。
@@ -234,7 +236,7 @@ Roblox 返回了错误 {}。
 已拥有
 {} Robux
 这个游戏不卖通行证。
-通行证要在浏览器里的 Roblox 页面购买。
+Passes are bought on Roblox's own page.
 个人资料
 物品栏
 收藏
