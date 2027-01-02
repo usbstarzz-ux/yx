@@ -80,7 +80,10 @@ pub fn wanted(args: &[String]) -> bool {
 fn is_link(text: &str) -> bool {
     let text = text.to_lowercase();
     let roblox = text.starts_with("roblox-player:") || text.starts_with("roblox:");
-    roblox && !text.contains(char::is_control)
+    let page = ["https://www.roblox.com/", "https://web.roblox.com/", "https://roblox.com/"]
+        .iter()
+        .any(|site| text.starts_with(site));
+    (roblox || page) && !text.contains(char::is_control)
 }
 
 pub fn run(args: &[String]) -> ! {

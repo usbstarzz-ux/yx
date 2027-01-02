@@ -426,7 +426,8 @@ impl Board {
             Act::Links(on) => self.take_links(on),
             Act::LowMemory(on) => self.change(|settings| settings.low_memory = on),
             Act::Page(url) => {
-                let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+                let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("yx"));
+                let _ = std::process::Command::new(exe).arg(url).spawn();
             }
         }
     }
