@@ -8,6 +8,7 @@ use crate::words::say;
 
 const ON_MACOS: bool = cfg!(target_os = "macos");
 const PLENTY_OF_MEMORY: u64 = 11 << 30;
+const LONG_ENOUGH: f64 = 4.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Way {
@@ -69,6 +70,10 @@ fn way(settings: &Settings, facts: &Facts) -> (Way, Reason) {
         Graphics::Auto => match opengl_in_the_last_games(facts) {
             OpenGl::MayHelp => (Way::OpenGl, Reason::TriesOpenGl),
             OpenGl::IsFaster => (Way::OpenGl, Reason::OpenGlIsFaster),
+            OpenGl::IsNoHelp if tried_opengl(facts) => (Way::Vulkan, Reason::Fastest),
+            OpenGl::IsNoHelp if intel_integrated_on_mesa(&facts.hardware) => {
+                (Way::OpenGl, Reason::Fastest)
+            }
             OpenGl::IsNoHelp => (Way::Vulkan, Reason::Fastest),
         },
     }
@@ -81,8 +86,21 @@ enum OpenGl {
     IsNoHelp,
 }
 
+fn intel_integrated_on_mesa(hardware: &Hardware) -> bool {
+    hardware
+        .card
+        .as_ref()
+        .is_some_and(|card| card.is_intel() && card.shares_memory && card.on_mesa())
+}
+
+fn tried_opengl(facts: &Facts) -> bool {
+    facts
+        .history
+        .iter()
+        .any(|game| game.tried && game.opengl && game.minutes >= LONG_ENOUGH)
+}
+
 fn opengl_in_the_last_games(facts: &Facts) -> OpenGl {
-    const LONG_ENOUGH: f64 = 4.0;
     const SLOW_GAMES_BEFORE_A_TRY: usize = 3;
     const MOST_TRIES: usize = 2;
     const CLEARLY_FASTER: f64 = 1.15;
@@ -393,6 +411,49 @@ mod tests {
         let mut fine = slow;
         fine[2].pictures = 70.0;
         assert_eq!(with(fine, mesa), Reason::Fastest);
+    }
+
+    #[test]
+    fn intel_integrated_takes_opengl() {
+        if ON_MACOS {
+            return;
+        }
+        let mesa = "Intel open-source Mesa driver, Mesa 25.1, Vulkan 1.3";
+        let of = |name: &str, shares: bool, settings: &Settings, history: Vec<Session>| {
+            let mut facts = facts();
+            let card = facts.hardware.card.as_mut().unwrap();
+            card.name = name.into();
+            card.shares_memory = shares;
+            card.driver = mesa.into();
+            facts.history = history;
+            Picked::new(settings, &facts)
+        };
+        let auto = Settings::default();
+        let intel = of("Intel(R) Iris(R) Xe Graphics (TGL GT2)", true, &auto, vec![]);
+        assert_eq!((intel.way, intel.reason), (Way::OpenGl, Reason::Fastest));
+        let wanted = Settings {
+            graphics: Graphics::Vulkan,
+            ..Settings::default()
+        };
+        let forced = of("Intel(R) Iris(R) Xe Graphics (TGL GT2)", true, &wanted, vec![]);
+        assert_eq!((forced.way, forced.reason), (Way::Vulkan, Reason::Wished));
+        let arc = of("Intel(R) Arc(TM) A750 Graphics", false, &auto, vec![]);
+        assert_eq!((arc.way, arc.reason), (Way::Vulkan, Reason::Fastest));
+        let nvidia = of("NVIDIA GeForce RTX 5050", false, &auto, vec![]);
+        assert_eq!((nvidia.way, nvidia.reason), (Way::Vulkan, Reason::Fastest));
+        let tried = vec![
+            slow_game(),
+            Session {
+                universe: 7,
+                pictures: 26.0,
+                opengl: true,
+                tried: true,
+                card: None,
+                ..slow_game()
+            },
+        ];
+        let learned = of("Intel(R) UHD Graphics 630 (CFL GT2)", true, &auto, tried);
+        assert_eq!((learned.way, learned.reason), (Way::Vulkan, Reason::Fastest));
     }
 
     #[test]

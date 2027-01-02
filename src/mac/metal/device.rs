@@ -79,6 +79,20 @@ unsafe extern "C" fn report(_: u32, _: u32, d: usize, _: usize) -> u32 {
 const SHARED: u32 = 1;
 const OWN: u32 = 2;
 
+fn switch(name: &str) -> Option<bool> {
+    match std::env::var(name).as_deref() {
+        Ok("on" | "1") => Some(true),
+        Ok("off" | "0") => Some(false),
+        _ => None,
+    }
+}
+
+fn shares_memory(kind: u32) -> bool {
+    switch("YX_UNIFIED")
+        .or_else(|| switch("YX_SHARED_MEMORY"))
+        .unwrap_or(kind == SHARED)
+}
+
 fn there(list: &[vk::ExtensionProperties], name: &str) -> bool {
     unsafe { list.iter().any(|e| astr(e.name.as_ptr()) == name) }
 }
@@ -502,11 +516,7 @@ unsafe fn open() -> Option<Gpu> {
             limits: physical_device_properties.limits,
             memory: m,
             vram,
-            shares_memory: match std::env::var("YX_SHARED_MEMORY").as_deref() {
-                Ok("on") => true,
-                Ok("off") => false,
-                _ => physical_device_properties.kind == SHARED,
-            },
+            shares_memory: shares_memory(physical_device_properties.kind),
             bar,
             pools: pools.map(|(k, t)| Mutex::new(memory::Pool::new(k, t))),
             heaps,
@@ -552,7 +562,7 @@ pub fn card() -> Option<Card> {
         Some(Card {
             driver: format!("{name} {info}, Vulkan {major}.{minor}"),
             name: astr(properties.name.as_ptr()),
-            shares_memory: properties.kind != OWN,
+            shares_memory: shares_memory(properties.kind),
             memory: own_memory(&memory.p),
         })
     }

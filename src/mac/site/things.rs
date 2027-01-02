@@ -7,7 +7,6 @@ use super::*;
 use crate::json::Json;
 use crate::words::say;
 
-const SITE: &str = "https://www.roblox.com";
 const HATS: u32 = 8;
 const PLACES: u32 = 9;
 const BADGES: u32 = 21;

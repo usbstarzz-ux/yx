@@ -104,9 +104,9 @@ impl Tuning {
             ]
         };
         let largest = largest_textures(hardware);
+        let class = hardware.class();
         let mut flags = vec![];
         if mode == Mode::Fps {
-            let class = hardware.class();
             flags.extend(textures(largest.min(class as u32)));
             flags.extend([
                 ("DFIntDebugFRMQualityLevelOverride", "1"),
@@ -123,17 +123,27 @@ impl Tuning {
                 flags.push(("DFFlagDisableDPIScale", "True"));
             }
         } else {
-            if largest < 2 || largest == 2 && level >= 8 {
-                flags.extend(textures(largest));
+            let weak = class == Class::Weak;
+            let lower = weak
+                && hardware
+                    .card
+                    .as_ref()
+                    .is_some_and(|card| card.is_intel() || card.on_mesa());
+            if largest < 2 || largest == 2 && (level >= 8 || lower && level >= 4) {
+                flags.extend(textures(if lower { largest.min(1) } else { largest }));
             }
-            if level <= 5 {
+            if weak || level <= 5 {
                 flags.push(("FIntDebugForceMSAASamples", "1"));
+            }
+            if weak && mode == Mode::Auto && level <= 3 {
+                flags.push(("DFIntDebugFRMQualityLevelOverride", "1"));
             }
         }
         let style = match level {
             _ if mode == Mode::Fps => FASTEST,
             0..=3 => FASTEST,
             4..=7 => BALANCED,
+            _ if class == Class::Weak => BALANCED,
             _ => FINEST,
         };
         Tuning {
@@ -432,6 +442,25 @@ mod tests {
         assert_eq!(
             Tuning::new(Mode::Fps, 10, &pc(8151)).graphics.style,
             FASTEST
+        );
+        let weak = Hardware {
+            card: Some(Card {
+                name: "Intel(R) UHD Graphics 620 (KBL GT2)".into(),
+                shares_memory: true,
+                memory: 8 << 30,
+                driver: "Intel open-source Mesa driver, Mesa 25.1".into(),
+            }),
+            memory: 8 << 30,
+            ..Hardware::default()
+        };
+        assert_eq!(flag(Mode::Auto, 3, &weak, textures), "");
+        assert_eq!(flag(Mode::Auto, 6, &weak, textures), "1");
+        assert_eq!(flag(Mode::Auto, 9, &weak, textures), "1");
+        assert_eq!(flag(Mode::Auto, 3, &weak, few), "1");
+        assert_eq!(flag(Mode::Auto, 6, &weak, smoothing), "1");
+        assert_eq!(
+            Tuning::new(Mode::Auto, 9, &weak).graphics.style,
+            BALANCED
         );
     }
 

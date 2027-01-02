@@ -133,7 +133,8 @@ fn play(painter: &mut Painter, shown: &Shown) {
         lines.extend(painter.pen.wrapped(13.0, news, TEXT_WIDTH));
     }
     y -= 6.0;
-    for line in lines.iter().take(5) {
+    let room = (((top + 148.0 - 10.0 - y) / 18.0).floor() as usize + 1).min(5);
+    for line in lines.iter().take(room) {
         painter.pen.text(x, y, 0.0, 13.0, false, line, color);
         y += 18.0;
     }
@@ -567,63 +568,55 @@ fn online(painter: &mut Painter, shown: &Shown) {
         settings.links,
     );
     painter.section(&say!("Roblox pages"));
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/home")),
-        &say!("Home"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/catalog")),
-        &say!("Catalog"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/search?keyword=")),
-        &say!("Search"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/login")),
-        &say!("Sign in"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/users/profile")),
-        &say!("Profile"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/users/friends")),
-        &say!("Friends"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page(
-            "https://www.roblox.com/users/profile#!/inventory",
-        )),
-        &say!("Inventory"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/users/favorites#!/places")),
-        &say!("Favorites"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/communities")),
-        &say!("Groups"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/my/messages")),
-        &say!("Messages"),
-        true,
-    );
-    painter.button(
-        Spot::Do(Act::Page("https://www.roblox.com/my/account")),
-        &say!("Settings"),
-        true,
-    );
+    let pages = [
+        (
+            say!("Home"),
+            Spot::Do(Act::Page("https://www.roblox.com/home")),
+        ),
+        (
+            say!("Catalog"),
+            Spot::Do(Act::Page("https://www.roblox.com/catalog")),
+        ),
+        (
+            say!("Search"),
+            Spot::Do(Act::Page("https://www.roblox.com/search?keyword=")),
+        ),
+        (
+            say!("Sign in"),
+            Spot::Do(Act::Page("https://www.roblox.com/login")),
+        ),
+        (
+            say!("Profile"),
+            Spot::Do(Act::Page("https://www.roblox.com/users/profile")),
+        ),
+        (
+            say!("Friends"),
+            Spot::Do(Act::Page("https://www.roblox.com/users/friends")),
+        ),
+        (
+            say!("Inventory"),
+            Spot::Do(Act::Page(
+                "https://www.roblox.com/users/profile#!/inventory",
+            )),
+        ),
+        (
+            say!("Favorites"),
+            Spot::Do(Act::Page("https://www.roblox.com/users/favorites#!/places")),
+        ),
+        (
+            say!("Groups"),
+            Spot::Do(Act::Page("https://www.roblox.com/communities")),
+        ),
+        (
+            say!("Messages"),
+            Spot::Do(Act::Page("https://www.roblox.com/my/messages")),
+        ),
+        (
+            say!("Settings"),
+            Spot::Do(Act::Page("https://www.roblox.com/my/account")),
+        ),
+    ];
+    painter.buttons(&pages);
 }
 
 fn system_page(painter: &mut Painter, shown: &Shown) {

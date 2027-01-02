@@ -22,6 +22,7 @@ use crate::words;
 const F_SETFD: i32 = 2;
 const SIGKILL: i32 = 9;
 const SIGTERM: i32 = 15;
+const CPU_ROOT: &str = "/sys/devices/system/cpu";
 
 extern "C" {
     fn fcntl(file: i32, what: i32, ...) -> i32;
@@ -249,10 +250,14 @@ fn command(
         }
     }
 
-    let fast = matches!(settings.mode, Mode::Auto | Mode::Fps);
-    let cores = fast.then(cores_with_most_cache);
+    let threads = std::thread::available_parallelism().map_or(0, |count| count.get());
+    let fast = matches!(settings.mode, Mode::Auto | Mode::Fps) && threads > 4;
+    let cores = fast
+        .then(cores_with_most_cache)
+        .flatten()
+        .and_then(|cores| cores_to_pin(Path::new(CPU_ROOT), cores, threads));
     let mut mask = [0u64; 16];
-    for core in cores.flatten().unwrap_or_default() {
+    for core in cores.unwrap_or_default() {
         if let Some(word) = mask.get_mut(core / 64) {
             *word |= 1 << (core % 64);
         }
@@ -269,6 +274,49 @@ fn command(
         });
     }
     command
+}
+
+fn cpu_numbers(list: &str) -> Vec<usize> {
+    list.trim()
+        .split(',')
+        .filter_map(|part| {
+            let (first, last) = part.split_once('-').unwrap_or((part, part));
+            Some(first.trim().parse().ok()?..=last.trim().parse().ok()?)
+        })
+        .flatten()
+        .collect()
+}
+
+fn cpu_capacity(root: &Path, cpu: usize) -> Option<u64> {
+    fs::read_to_string(root.join(format!("cpu{cpu}/cpu_capacity")))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()
+}
+
+fn cores_to_pin(root: &Path, chosen: Vec<usize>, threads: usize) -> Option<Vec<usize>> {
+    let online = fs::read_to_string(root.join("online"))
+        .ok()
+        .map(|text| cpu_numbers(&text));
+    let mut cores: Vec<usize> = chosen.into_iter().filter(|core| *core < 1024).collect();
+    if let Some(online) = &online {
+        cores.retain(|core| online.contains(core));
+    }
+    cores.sort_unstable();
+    cores.dedup();
+    if cores.len() < 4 || cores.len() >= threads {
+        return None;
+    }
+    if let Some(online) = online {
+        let fastest = |list: &[usize]| list.iter().filter_map(|cpu| cpu_capacity(root, *cpu)).max();
+        if let (Some(of_chosen), Some(of_all)) = (fastest(&cores), fastest(&online)) {
+            if of_chosen < of_all {
+                return None;
+            }
+        }
+    }
+    Some(cores)
 }
 
 fn window_opens(app: &Path, mut ready: PipeReader) -> bool {
@@ -373,5 +421,31 @@ mod tests {
         ] {
             assert_eq!(value(&own, name), expected, "{name}");
         }
+    }
+
+    #[test]
+    fn pins_only_fast_cores() {
+        let root = std::env::temp_dir().join(format!("yx-pin-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("online"), "0-7\n").unwrap();
+        for cpu in 0..8 {
+            let folder = root.join(format!("cpu{cpu}"));
+            fs::create_dir_all(&folder).unwrap();
+            let capacity = if cpu < 4 { 1024 } else { 512 };
+            fs::write(folder.join("cpu_capacity"), format!("{capacity}\n")).unwrap();
+        }
+        assert_eq!(
+            cores_to_pin(&root, (0..4).collect(), 8),
+            Some((0..4).collect())
+        );
+        assert_eq!(cores_to_pin(&root, (4..8).collect(), 8), None);
+        assert_eq!(cores_to_pin(&root, (0..8).collect(), 8), None);
+        assert_eq!(cores_to_pin(&root, vec![0, 1, 2], 8), None);
+        assert_eq!(
+            cores_to_pin(&root, (0..4).chain(8..10).collect(), 8),
+            Some((0..4).collect())
+        );
+        assert_eq!(cores_to_pin(&root, (0..4).collect(), 4), None);
+        fs::remove_dir_all(root).unwrap();
     }
 }

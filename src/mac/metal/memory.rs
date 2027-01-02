@@ -55,11 +55,16 @@ pub fn room() -> Option<Room> {
 const FEWEST_FOR_TARGETS: u64 = 64 << 20;
 const MOST_FOR_TARGETS: u64 = 256 << 20;
 
+fn kept_for_targets(budget: u64) -> u64 {
+    (budget / 8).clamp(FEWEST_FOR_TARGETS, MOST_FOR_TARGETS)
+}
+
 fn only_targets_fit(more: u64) -> bool {
-    room().is_some_and(|room| {
-        let kept = (room.budget / 8).clamp(FEWEST_FOR_TARGETS, MOST_FOR_TARGETS);
-        room.used + more + kept > room.budget
-    })
+    room().is_some_and(|room| room.used + more + kept_for_targets(room.budget) > room.budget)
+}
+
+fn under_pressure() -> bool {
+    only_targets_fit(0)
 }
 
 impl Block {
@@ -117,7 +122,7 @@ const NO: u32 = !0;
 const UNIT: u64 = 256;
 const BINS: usize = 248;
 const LARGE: u64 = 1 << 20;
-const KEPT_EMPTY: f64 = 2.0;
+const KEPT_EMPTY: f64 = 1.0;
 
 #[derive(Clone, Copy)]
 struct Piece {
@@ -499,13 +504,14 @@ impl Pool {
             return;
         }
 
-        let block = self.blocks[piece.block].as_ref().unwrap();
         let another = || {
             self.pieces.iter().enumerate().any(|(k, q)| {
                 q.free && q.prev == NO && q.next == NO && k as u32 != i && q.block != piece.block
             })
         };
-        if !block.alone && !another() {
+        let kept = !self.blocks[piece.block].as_ref().unwrap().alone && !another();
+        if kept {
+            self.blocks[piece.block].as_mut().unwrap().empty_since = now();
             self.link(i);
             return;
         }
@@ -519,7 +525,7 @@ impl Pool {
         *block
     }
 
-    fn take_unused(&mut self, now: f64) -> Vec<Block> {
+    fn take_unused(&mut self, now: f64, kept: f64) -> Vec<Block> {
         let unused: Vec<u32> = (0..self.pieces.len() as u32)
             .filter(|i| {
                 let piece = &self.pieces[*i as usize];
@@ -528,7 +534,7 @@ impl Pool {
                     && piece.next == NO
                     && self.blocks[piece.block]
                         .as_ref()
-                        .is_some_and(|block| now - block.empty_since > KEPT_EMPTY)
+                        .is_some_and(|block| now - block.empty_since >= kept)
             })
             .collect();
         unused
@@ -542,8 +548,22 @@ impl Pool {
 }
 
 pub unsafe fn give_back_unused(now: f64) {
-    for kind in [Kind::Host, Kind::Large] {
-        let unused = gpu().pools[kind as usize].lock().unwrap().take_unused(now);
+    let tight = under_pressure();
+    let kinds: &[Kind] = if tight {
+        &[
+            Kind::Device,
+            Kind::Bar,
+            Kind::Host,
+            Kind::Image,
+            Kind::Window,
+            Kind::Large,
+        ]
+    } else {
+        &[Kind::Host, Kind::Large]
+    };
+    let kept = if tight { 0.0 } else { KEPT_EMPTY };
+    for &kind in kinds {
+        let unused = gpu().pools[kind as usize].lock().unwrap().take_unused(now, kept);
         for block in unused {
             block.destroy();
         }
@@ -665,7 +685,7 @@ fn pieces() {
 
     p.total = 1 << 24;
     let emptied = p.blocks[0].as_ref().unwrap().empty_since;
-    assert!(p.take_unused(emptied + KEPT_EMPTY / 2.0).is_empty());
-    assert_eq!(p.take_unused(emptied + KEPT_EMPTY * 2.0).len(), 1);
+    assert!(p.take_unused(emptied + KEPT_EMPTY / 2.0, KEPT_EMPTY).is_empty());
+    assert_eq!(p.take_unused(emptied + KEPT_EMPTY * 2.0, KEPT_EMPTY).len(), 1);
     assert!(p.blocks[0].is_none() && p.total == 0 && p.find(1, 1, !0).is_none());
 }

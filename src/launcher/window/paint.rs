@@ -144,16 +144,21 @@ impl Painter<'_, '_> {
 
     fn card_back(&mut self, card: &Card, place: Rect, room: f64) {
         let hovered = self.is_hovered(card.spot);
-        let back = match (card.chosen, hovered) {
-            (true, _) => mix(DARK, FULL, 0.07),
-            (false, true) => mix(DARK, FULL, 0.03),
+        let pressed = self.pressed == Some(card.spot);
+        let back = match (card.chosen, hovered, pressed) {
+            (true, _, true) => mix(DARK, FULL, 0.12),
+            (true, _, false) => mix(DARK, FULL, 0.07),
+            (false, true, true) => mix(DARK, FULL, 0.07),
+            (false, true, false) => mix(DARK, FULL, 0.03),
             _ => mix(BACK, DARK, 0.62),
         };
         self.pen.fill(place, ROUND, back);
         let (edge, width) = if card.chosen {
             (FULL, 1.5)
+        } else if hovered || pressed {
+            (mix(LINE, SOFT, 0.55), 1.0)
         } else {
-            (LINE, 1.0)
+            (mix(LINE, SOFT, 0.15), 1.0)
         };
         let edge_place = grown(place, -width / 2.0);
         self.pen.ring(edge_place, ROUND - width / 2.0, width, edge);
@@ -163,10 +168,14 @@ impl Painter<'_, '_> {
             self.pen.fill(dot, 6.5, FULL);
             self.pen.fill(grown(dot, -4.0), 2.5, BACK);
         } else {
-            let color = mix(LINE, SOFT, 0.5);
+            let color = mix(LINE, SOFT, if hovered { 0.7 } else { 0.5 });
             self.pen.ring(grown(dot, -0.6), 5.9, 1.2, color);
         }
-        let color = if card.chosen || hovered { FULL } else { TEXT };
+        let color = if card.chosen || hovered || pressed {
+            FULL
+        } else {
+            TEXT
+        };
         let (size, title) = self.squeezed(PLAIN, card.chosen, &card.title, room);
         let (x, y) = (place.x + MARGIN, place.y + 26.0);
         self.pen.text(x, y, 0.0, size, card.chosen, &title, color);
@@ -245,13 +254,27 @@ impl Painter<'_, '_> {
     fn pill(&mut self, choice: &Choice, place: Rect) {
         let round = place.h / 2.0;
         let hovered = self.is_hovered(choice.spot);
+        let pressed = self.pressed == Some(choice.spot);
         let color = if choice.chosen {
-            self.pen.fill(place, round, FULL);
+            let fill = if pressed { mix(FULL, TEXT, 0.78) } else { FULL };
+            self.pen.fill(place, round, fill);
             BACK
         } else {
-            let back = if hovered { LINE } else { mix(BACK, DARK, 0.9) };
+            let back = if pressed {
+                mix(LINE, SOFT, 0.45)
+            } else if hovered {
+                LINE
+            } else {
+                mix(BACK, DARK, 0.9)
+            };
             self.pen.fill(place, round, back);
-            if hovered {
+            let edge = if hovered || pressed {
+                mix(LINE, SOFT, 0.45)
+            } else {
+                mix(BACK, LINE, 0.7)
+            };
+            self.pen.ring(grown(place, -0.5), round - 0.5, 1.0, edge);
+            if hovered || pressed {
                 FULL
             } else {
                 mix(SOFT, TEXT, 0.35)
@@ -284,13 +307,23 @@ impl Painter<'_, '_> {
         self.place(spot, row);
 
         let place = rect(self.x + self.wide - 46.0, top + 16.0, 46.0, 26.0);
-        let color = match (on, self.is_hovered(spot)) {
-            (true, _) => FULL,
-            (false, true) => mix(LINE, TEXT, 0.2),
-            _ => LINE,
+        let hovered = self.is_hovered(spot);
+        let pressed = self.pressed == Some(spot);
+        let color = match (on, pressed, hovered) {
+            (true, true, _) => mix(FULL, TEXT, 0.82),
+            (true, _, _) => FULL,
+            (false, true, _) => mix(LINE, SOFT, 0.55),
+            (false, _, true) => mix(LINE, SOFT, 0.4),
+            _ => mix(LINE, SOFT, 0.12),
         };
         self.pen.fill(place, 13.0, color);
-        let (x, color) = if on { (23.0, BACK) } else { (3.0, SOFT) };
+        let (x, color) = if on {
+            (23.0, BACK)
+        } else if hovered || pressed {
+            (3.0, TEXT)
+        } else {
+            (3.0, SOFT)
+        };
         self.pen
             .fill(rect(place.x + x, place.y + 3.0, 20.0, 20.0), 10.0, color);
         self.ring_if_focused(spot, place, 13.0);
@@ -325,15 +358,24 @@ impl Painter<'_, '_> {
     pub fn outlined(&mut self, spot: Spot, place: Rect, label: &str, usable: bool) {
         let round = place.h / 2.0;
         let hovered = usable && self.is_hovered(spot);
+        let pressed = usable && self.pressed == Some(spot);
         if usable {
             self.place(spot, place);
         }
-        if hovered {
+        if pressed {
+            self.pen.fill(place, round, mix(DARK, FULL, 0.07));
+        } else if hovered {
             self.pen.fill(place, round, DARK);
         }
-        self.pen
-            .ring(grown(place, -0.5), round - 0.5, 1.0, mix(LINE, SOFT, 0.25));
-        let color = match (usable, hovered) {
+        let edge = if !usable {
+            mix(BACK, LINE, 0.55)
+        } else if hovered || pressed {
+            mix(LINE, SOFT, 0.65)
+        } else {
+            mix(LINE, SOFT, 0.3)
+        };
+        self.pen.ring(grown(place, -0.5), round - 0.5, 1.0, edge);
+        let color = match (usable, hovered || pressed) {
             (false, _) => SOFT,
             (true, true) => FULL,
             _ => TEXT,
@@ -342,6 +384,22 @@ impl Painter<'_, '_> {
         let (x, y) = (place.x + place.w / 2.0, place.y + round + 5.0);
         self.pen.text(x, y, 0.5, 13.0, false, &label, color);
         self.ring_if_focused(spot, place, round);
+    }
+
+    pub fn buttons(&mut self, items: &[(String, Spot)]) {
+        let mut x = self.x;
+        let mut y = self.y;
+        for (label, spot) in items {
+            let wide = (self.pen.width(13.0, false, label) + 34.0).min(self.wide);
+            if x > self.x && x + wide > self.x + self.wide {
+                x = self.x;
+                y += 44.0;
+            }
+            let place = rect(x, y, wide, 34.0);
+            self.outlined(*spot, place, label, true);
+            x += wide + 8.0;
+        }
+        self.y = y + 34.0 + 18.0;
     }
 
     pub fn short_tip(&mut self, spot: Spot, place: Rect, tip: &str) {
@@ -406,9 +464,21 @@ impl Painter<'_, '_> {
 
     pub fn box_with(&mut self, spot: Option<Spot>, place: Rect) {
         let hovered = spot.is_some_and(|spot| self.is_hovered(spot));
-        let back = mix(BACK, DARK, if hovered { 1.0 } else { 0.62 });
+        let pressed = spot.is_some_and(|spot| self.pressed == Some(spot));
+        let back = if pressed {
+            mix(DARK, FULL, 0.06)
+        } else if hovered {
+            DARK
+        } else {
+            mix(BACK, DARK, 0.62)
+        };
         self.pen.fill(place, ROUND, back);
-        self.pen.ring(grown(place, -0.5), ROUND - 0.5, 1.0, LINE);
+        let edge = if hovered || pressed {
+            mix(LINE, SOFT, 0.55)
+        } else {
+            LINE
+        };
+        self.pen.ring(grown(place, -0.5), ROUND - 0.5, 1.0, edge);
         if let Some(spot) = spot {
             self.place(spot, place);
             self.ring_if_focused(spot, place, ROUND);
@@ -425,16 +495,30 @@ impl Painter<'_, '_> {
         self.pen.fill(bar, 0.0, color(BACK));
         let line = rect(bar.x, TOP_BAR - 1.0, bar.w, 1.0);
         self.pen.fill(line, 0.0, color(LINE));
-        self.pen
-            .text(self.x, 32.0, 0.0, PLAIN, true, title, color(FULL));
+        self.pen.text(
+            self.x,
+            TOP_BAR / 2.0 + 5.0,
+            0.0,
+            PLAIN,
+            true,
+            title,
+            color(FULL),
+        );
     }
 
     pub fn cross(&mut self, place: Rect) {
         let hovered = self.is_hovered(Spot::Close);
+        let pressed = self.pressed == Some(Spot::Close);
         self.place(Spot::Close, place);
-        let back = if hovered { LINE } else { BACK };
+        let back = if pressed {
+            mix(LINE, SOFT, 0.4)
+        } else if hovered {
+            LINE
+        } else {
+            BACK
+        };
         self.pen.fill(place, place.h / 2.0, back);
-        let color = if hovered { FULL } else { SOFT };
+        let color = if hovered || pressed { FULL } else { SOFT };
         let (x, y) = (place.x + place.w / 2.0, place.y + place.h / 2.0);
         for rise in [-5.0, 5.0] {
             let from = Point {

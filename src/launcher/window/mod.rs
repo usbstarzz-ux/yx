@@ -172,6 +172,7 @@ struct Window {
     scrolled: f64,
     longest_scroll: f64,
     last_frame: f64,
+    next_frame: f64,
 
     dirty: bool,
     pixels: Vec<u32>,
@@ -209,6 +210,7 @@ impl Window {
             scrolled: 0.0,
             longest_scroll: 0.0,
             last_frame: now,
+            next_frame: now,
             dirty: true,
             pixels: vec![],
             wall: Wall::new(0, 0),
@@ -230,10 +232,19 @@ impl Window {
         self.shown.is_busy() || !playing && quiet < SECONDS_UNTIL_REST
     }
 
+    fn animating(&self) -> bool {
+        self.marker != self.tab.index() as f64 || self.entered < 1.0 || self.scrolled != self.scroll
+    }
+
     fn moves(&self) -> bool {
+        if self.still {
+            return false;
+        }
+        if self.animating() {
+            return true;
+        }
         let quiet = pane::now() - self.last_input;
-        let blocks = self.tab == Tab::Play && (self.awake() || self.pace > 0.004 || quiet < 2.0);
-        !self.still && blocks
+        self.tab == Tab::Play && (self.awake() || self.pace > 0.004 || quiet < 2.0)
     }
 
     fn slide(&mut self, passed: f64) {
@@ -306,12 +317,25 @@ impl Window {
 
     fn draw(&mut self) -> bool {
         let Some(size) = pane::size().filter(|size| size.wide > 0 && size.high > 0) else {
+            self.last_frame = pane::now();
             return true;
         };
         let (width, height) = size.in_points();
         let changed = std::mem::take(&mut self.dirty);
         self.animate(width, height);
-        self.paint(size, changed || self.dirty);
+        let whole = changed || std::mem::take(&mut self.dirty);
+        self.paint(size, whole);
+        if let Some(spot) = self.focused {
+            if !self.places.iter().any(|(found, _)| *found == spot) {
+                self.focused = None;
+            }
+        }
+        let hovered = self.mouse.and_then(|(x, y)| spot_at(&self.places, x, y));
+        if hovered != self.hovered {
+            self.hovered = hovered;
+            pane::show_hand(hovered.is_some_and(|spot| !matches!(spot, Spot::Game(_))));
+            self.dirty = true;
+        }
         let shown = pane::show(&self.pixels, size);
         self.dirty |= !shown;
         shown
@@ -407,11 +431,17 @@ impl Window {
         self.page_places = std::mem::take(&mut painter.places);
         self.longest_scroll = (end - height).max(0.0);
         if self.longest_scroll > 0.0 {
-            let track = height - 24.0;
-            let part = (height / end * track).max(30.0);
-            let at = 12.0 + (track - part) * self.scrolled / self.longest_scroll;
-            let bar = rect(width - 9.0, at, 4.0, part);
-            pen.fill(bar, 2.0, LINE);
+            let track = height - 28.0;
+            let part = (height / end * track).max(36.0).min(track.max(1.0));
+            let share = (self.scrolled / self.longest_scroll).clamp(0.0, 1.0);
+            let at = 14.0 + (track - part) * share;
+            pen.fill(
+                rect(width - 10.0, 14.0, 3.0, track),
+                1.5,
+                mix(BACK, LINE, 0.45),
+            );
+            let bar = rect(width - 11.0, at, 5.0, part);
+            pen.fill(bar, 2.5, mix(LINE, SOFT, 0.42));
         }
     }
 
@@ -437,15 +467,26 @@ impl Window {
         places.clear();
         let mut painter = self.painter(pen, 14.0, RAIL - 28.0, rail, places);
         let tab_place = |index: f64| rect(14.0, LOGO + 82.0 + index * 42.0, RAIL - 28.0, 36.0);
-        painter
-            .pen
-            .fill(tab_place(self.marker), 10.0, mix(DARK, FULL, 0.09));
+        let marker = tab_place(self.marker);
+        painter.pen.fill(marker, 10.0, mix(DARK, FULL, 0.1));
+        painter.pen.fill(
+            rect(marker.x + 4.0, marker.y + 11.0, 3.0, marker.h - 22.0),
+            1.5,
+            FULL,
+        );
         for (index, tab) in TABS.into_iter().enumerate() {
             let place = tab_place(index as f64);
             let spot = Spot::Tab(tab);
-            painter.place(spot, place);
             let chosen = tab == self.tab;
-            let bright = chosen || painter.is_hovered(spot);
+            let hovered = painter.is_hovered(spot);
+            let pressed = painter.pressed == Some(spot);
+            if pressed {
+                painter.pen.fill(place, 10.0, mix(DARK, FULL, 0.16));
+            } else if hovered && !chosen {
+                painter.pen.fill(place, 10.0, mix(DARK, FULL, 0.045));
+            }
+            painter.place(spot, place);
+            let bright = chosen || hovered || pressed;
             let color = if bright { FULL } else { mix(SOFT, TEXT, 0.25) };
             draw_sign(painter.pen, tab, place.x + 12.0, place.y + 10.0, color);
             let label = painter
@@ -480,6 +521,10 @@ impl Window {
     }
 
     fn draw_wall(&mut self, pixels: &mut [u32], size: (usize, usize), scale: f64) {
+        let fade = self.entered * (1.0 - (self.scrolled / 12.0).clamp(0.0, 1.0));
+        if fade <= 0.0 {
+            return;
+        }
         let width = size.0 as f64 / scale;
         let columns = self.wall.width;
         let (page, wide) = page_place(width);
@@ -536,8 +581,8 @@ impl Window {
         let step = STEP * scale;
         let origin = RAIL * scale;
         for (index, (lamp, lit)) in self.wall.lamps.iter().zip(&mut self.lit).enumerate() {
-            let share = shares[index] * self.entered;
-            let level = (lamp.min(1.0) as f64 * self.entered * 200.0).round() as u8;
+            let share = shares[index] * fade;
+            let level = (lamp.min(1.0) as f64 * fade * 200.0).round() as u8;
             if *lit == level {
                 continue;
             }
@@ -721,6 +766,9 @@ impl Window {
         if tab == self.tab {
             return;
         }
+        if self.tab == Tab::Play {
+            self.pace = 0.0;
+        }
         self.tab = tab;
         self.entered = 0.0;
         (self.scroll, self.scrolled) = (0.0, 0.0);
@@ -838,18 +886,32 @@ pub fn run(board: &'static Board) -> bool {
             window.refresh();
         }
 
-        let moves = window.moves();
-        let next_frame = window.last_frame + pane::FRAME_TIME;
-        let due = window.dirty || moves && pane::now() >= next_frame;
+        let now = pane::now();
+        let paced = !window.dirty && window.moves() && now >= window.next_frame;
+        let due = window.dirty || paced;
         if due && pane::ready() {
             window.draw();
+            let done = pane::now();
+            if paced {
+                let next = window.next_frame + pane::FRAME_TIME;
+                window.next_frame = if done - window.next_frame > 0.5 {
+                    done + pane::FRAME_TIME
+                } else if next < done {
+                    done
+                } else {
+                    next
+                };
+            } else {
+                window.next_frame = window.last_frame + pane::FRAME_TIME;
+            }
         }
+        let moves = window.moves();
         let wait = if !moves && !window.dirty {
             FOREVER
         } else if !pane::ready() {
             UNTIL_THE_NEXT_LOOK
         } else {
-            let left = window.last_frame + pane::FRAME_TIME - pane::now();
+            let left = window.next_frame - pane::now();
             (left * 1000.0).ceil().max(1.0) as i32
         };
         pane::wait(&board.bell, wait);

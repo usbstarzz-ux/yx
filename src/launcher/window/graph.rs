@@ -111,14 +111,14 @@ fn draw_what_will_be(painter: &mut Painter, x: f64, wide: f64, bottom: f64) {
         26.0, 34.0, 30.0, 42.0, 38.0, 50.0, 46.0, 58.0, 52.0, 66.0, 62.0, 74.0,
     ];
     let step = wide / MOST_COLUMNS as f64;
-    let color = mix(BACK, LINE, 0.75);
+    let color = mix(BACK, LINE, 0.6);
     for (index, high) in HEIGHTS.into_iter().enumerate() {
         let left = x + step * index as f64 + (step - COLUMN) / 2.0;
         let bar = rect(left, bottom - high, COLUMN, high);
         painter.pen.fill(bar, ROUND, color);
     }
     let line = rect(x, bottom + 4.0, wide, 1.0);
-    painter.pen.fill(line, 0.0, LINE);
+    painter.pen.fill(line, 0.0, mix(LINE, SOFT, 0.25));
 }
 
 fn draw_keys(painter: &mut Painter, mut right: f64, top: f64) -> f64 {

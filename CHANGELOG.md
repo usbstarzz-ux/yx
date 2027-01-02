@@ -5,11 +5,19 @@
 **Added**
 
 - **Make a private server** on a game's Servers page inside yx, without a browser.
+- `YX_UNIFIED=on|off` (also `YX_SHARED_MEMORY`) overrides how yx reports unified memory to Roblox.
 
 **Changed**
 
 - The "Open in browser" button is gone from Roblox pages drawn by yx.
 - yx caps the graphics-card memory it tells Roblox about, set automatically at launch: dedicated cards with 3 GB or more get half their memory (2 GB minimum, 4 GB maximum); **Use less memory** mode uses 2 GB.
+- Intel integrated graphics on Mesa default to the OpenGL path in Auto mode; explicit Graphics settings still override it.
+- Weak PCs get lower texture and quality defaults; CPU pinning is skipped on small and hybrid CPUs.
+- Metal memory pools release empty blocks sooner under memory pressure.
+
+**Measured**
+
+- In-game memory counter of Roblox (*Flex Your FPS And Ping!*, place 18667984660, graphics quality 1, 1920×1080, yx 0.1.9): about 826 MB at 100% render size and about 680 MB at 50%. Lowest textures 825 MB, unified memory 833 MB, 1 GB card cap 810 MB, OpenGL 916 MB, 8-player server 801 MB. Roblox core memory about 520 MB (bytecode 119 MB, shadow map 96 MB). 300–400 MB was not reached on this PC.
 
 ## 0.1.8 (1 January 2027)
 

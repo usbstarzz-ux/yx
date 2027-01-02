@@ -19,6 +19,16 @@ pub struct Card {
     pub driver: String,
 }
 
+impl Card {
+    pub fn is_intel(&self) -> bool {
+        self.name.contains("Intel")
+    }
+
+    pub fn on_mesa(&self) -> bool {
+        self.driver.contains("Mesa")
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Screen {
     pub size: [u32; 2],

@@ -53,8 +53,10 @@ fn cards_in(folder: &Path) -> Vec<Card> {
             Some(Card {
                 place: place.into(),
                 vendor: word(device.join("vendor")),
-                memory: word(device.join("mem_info_vram_total"))
-                    .parse()
+                memory: ["mem_info_vram_total", "lmem_total_bytes"]
+                    .into_iter()
+                    .filter_map(|file| word(device.join(file)).parse::<u64>().ok())
+                    .max()
                     .unwrap_or(0),
                 first: word(device.join("boot_vga")) == "1",
                 screens: screens_of(name),
@@ -73,7 +75,7 @@ fn strongest(cards: &[Card]) -> Option<&Card> {
     let on_a_slot = |card: &Card| !card.place.starts_with(BUS_OF_THE_BOARD);
     cards
         .iter()
-        .max_by_key(|card| (maker(card), card.memory, on_a_slot(card), !card.first))
+        .max_by_key(|card| (on_a_slot(card), !card.first, card.memory, maker(card)))
 }
 
 fn for_opengl(cards: &[Card], nvidias_driver: bool) -> Vec<(&'static str, String)> {
@@ -167,6 +169,12 @@ mod tests {
         let both_from_intel = [intel.clone(), arc];
         assert_eq!(
             for_opengl(&both_from_intel, false),
+            prime("pci-0000_04_00_0")
+        );
+        let amd_apu = card("06:00.0", AMD, 512 << 20, 1);
+        let arc = both_from_intel[1].clone();
+        assert_eq!(
+            for_opengl(&[amd_apu, arc], false),
             prime("pci-0000_04_00_0")
         );
 
