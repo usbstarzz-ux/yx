@@ -7,7 +7,7 @@ use super::*;
 use crate::json::Json;
 use crate::words::say;
 
-const PREVIEW: usize = 8;
+const PREVIEW: usize = 6;
 
 pub fn id_of(page: &Where, service: &Service) -> Result<u64, String> {
     match page {
@@ -208,8 +208,9 @@ pub fn friends(page: &Where, service: &Service, _: &str) -> Answer {
 
 pub fn games(page: &Where, service: &Service, _: &str) -> Answer {
     let id = id_of(page, service)?;
-    let path = format!("/v2/users/{id}/games?accessFilter=Public&limit=50&sortOrder=Desc");
-    let tiles = game_tiles(&service.get("games", &path)?);
+    let path = format!("/v2/users/{id}/games?accessFilter=Public&limit=12&sortOrder=Desc");
+    let mut tiles = game_tiles(&service.get("games", &path)?);
+    tiles.truncate(PREVIEW);
     Ok(section(say!("Games"), Tiles::Games, tiles))
 }
 
@@ -222,17 +223,19 @@ pub fn section(title: String, kind: Tiles, tiles: Vec<Tile>) -> Found {
 
 pub fn groups(page: &Where, service: &Service, _: &str) -> Answer {
     let id = id_of(page, service)?;
-    let tiles = group::tiles_of(service, id)?;
+    let mut tiles = group::tiles_of(service, id)?;
+    tiles.truncate(PREVIEW);
     Ok(section(say!("Communities"), Tiles::Things, tiles))
 }
 
 pub fn favorites(page: &Where, service: &Service, _: &str) -> Answer {
     let id = id_of(page, service)?;
     let path = format!("/v2/users/{id}/favorite/games?limit=10&sortOrder=Desc");
-    let tiles = game_tiles(&service.get("games", &path)?);
+    let mut tiles = game_tiles(&service.get("games", &path)?);
     if tiles.is_empty() {
         return Ok(Found::default());
     }
+    tiles.truncate(PREVIEW);
     let title = title_with_more(say!("Favorites"), Where::Favorites(id));
     Ok(vec![title, Block::Grid(Tiles::Games, tiles)].into())
 }
@@ -240,6 +243,7 @@ pub fn favorites(page: &Where, service: &Service, _: &str) -> Answer {
 pub fn badges(page: &Where, service: &Service, _: &str) -> Answer {
     let id = id_of(page, service)?;
     let path = format!("/v1/users/{id}/badges?limit=10&sortOrder=Desc");
-    let tiles = badge_tiles(&service.get("badges", &path)?);
+    let mut tiles = badge_tiles(&service.get("badges", &path)?);
+    tiles.truncate(PREVIEW);
     Ok(section(say!("Badges"), Tiles::Things, tiles))
 }

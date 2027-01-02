@@ -7,11 +7,12 @@ use crate::graphics::codec::{self, Pic};
 use crate::json::Json;
 use crate::net::curl;
 
-const AT_ONCE: usize = 50;
-const LOADERS: usize = 6;
-const TRIES: usize = 4;
-const PATIENCE: f64 = 15.0;
-const LARGEST_SIDE: i32 = 512;
+const AT_ONCE: usize = 20;
+const LOADERS: usize = 3;
+const TRIES: usize = 2;
+const PATIENCE: f64 = 8.0;
+const LARGEST_SIDE: i32 = 256;
+const MOST_PICTURES: usize = 240;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Kind {
@@ -46,8 +47,22 @@ pub fn forget_all() {
     *KNOWN.lock().unwrap() = None;
 }
 
+fn make_room(known: &mut HashMap<Picture, Slot>, picture: Picture) {
+    if known.contains_key(&picture) || known.len() < MOST_PICTURES {
+        return;
+    }
+    let old = known
+        .iter()
+        .find(|(_, slot)| !matches!(slot, Slot::Asked))
+        .map(|(picture, _)| *picture);
+    if let Some(old) = old {
+        known.remove(&old);
+    }
+}
+
 fn keep(picture: Picture, slot: Slot) {
     if let Some(known) = KNOWN.lock().unwrap().as_mut() {
+        make_room(known, picture);
         known.insert(picture, slot);
     }
 }
@@ -56,10 +71,14 @@ fn question(kind: Kind, ids: &[u64]) -> String {
     let ids = list_of(ids);
     let small = "size=150x150&format=Png";
     match kind {
-        Kind::Head => format!("/v1/users/avatar-headshot?userIds={ids}&{small}&isCircular=false"),
-        Kind::Game => format!("/v1/games/icons?universeIds={ids}&size=256x256&format=Png"),
+        Kind::Head => {
+            format!(
+                "/v1/users/avatar-headshot?userIds={ids}&size=100x100&format=Png&isCircular=false"
+            )
+        }
+        Kind::Game => format!("/v1/games/icons?universeIds={ids}&size=128x128&format=Png"),
         Kind::Wide => format!(
-            "/v1/games/multiget/thumbnails?universeIds={ids}&size=768x432&format=Png&countPerUniverse=1"
+            "/v1/games/multiget/thumbnails?universeIds={ids}&size=384x216&format=Png&countPerUniverse=1"
         ),
         Kind::Group => format!("/v1/groups/icons?groupIds={ids}&{small}"),
         Kind::Asset => format!("/v1/assets?assetIds={ids}&{small}"),
@@ -152,6 +171,7 @@ pub fn want(
         let known = known.get_or_insert_default();
         for picture in pictures {
             if !known.contains_key(picture) {
+                make_room(known, *picture);
                 known.insert(*picture, Slot::Asked);
                 kinds.entry(picture.0).or_default().push(picture.1);
             }

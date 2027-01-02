@@ -1,6 +1,7 @@
 use std::cell::{RefCell, RefMut};
 use std::sync::Arc;
 
+use super::address::ME;
 use super::block::{column, is_inside, rect, Action, Block, Button, Deed, Painter, Scaled, TOP};
 use super::picture::{self, Picture};
 use super::service::Service;
@@ -20,6 +21,7 @@ const WATCH_MOUSE: usize = 1 | 2 | 0x80 | 0x200;
 
 mod key {
     pub const RETURN: u16 = 36;
+    pub const TAB: u16 = 48;
     pub const BACKSPACE: u16 = 51;
     pub const ESCAPE: u16 = 53;
     pub const HOME: u16 = 115;
@@ -51,6 +53,8 @@ struct Page {
     high: f64,
     mouse: Option<(f64, f64)>,
     pressed: Option<Action>,
+    focus: usize,
+    signing: bool,
 }
 
 #[derive(Default)]
@@ -90,6 +94,10 @@ impl Page {
         pen.fill(rect(0.0, 0.0, width, height), 0.0, BACK);
         let (left, wide) = column(width);
         let whole = pen.state.clip.clone();
+        let signed_in = self
+            .service
+            .as_ref()
+            .is_some_and(|service| service.signed_in());
         let mut painter = Painter {
             pen,
             scaled: &mut self.scaled,
@@ -100,6 +108,7 @@ impl Page {
             wide,
             high: height,
             y: TOP + 6.0 - self.scroll,
+            focus: self.focus,
             spots: vec![],
             missing: vec![],
         };
@@ -148,10 +157,41 @@ impl Page {
             painter.button(rect(right, 14.0, button_width, 34.0), &button);
             right -= 8.0;
         }
+        let mut nav = vec![];
         if !self.before.is_empty() {
-            let button = Button::quiet(say!("Back"), Action::Back);
+            nav.push(Button::quiet(say!("Back"), Action::Back));
+        }
+        nav.push(Button::quiet(
+            say!("Home"),
+            Action::Go(Where::Home(String::new())),
+        ));
+        nav.push(Button::quiet(
+            say!("Catalog"),
+            Action::Go(Where::Catalog {
+                category: "All".into(),
+                word: String::new(),
+            }),
+        ));
+        nav.push(Button::quiet(
+            say!("Search"),
+            Action::Go(Where::Find(String::new())),
+        ));
+        if signed_in {
+            nav.push(Button::quiet(
+                say!("Profile"),
+                Action::Go(Where::Profile(ME)),
+            ));
+        } else {
+            nav.push(Button::quiet(say!("Sign in"), Action::Go(Where::Login)));
+        }
+        let mut x = left;
+        for button in nav {
             let button_width = painter.button_width(&button);
-            painter.button(rect(left, 14.0, button_width, 34.0), &button);
+            if x + button_width > right {
+                break;
+            }
+            painter.button(rect(x, 14.0, button_width, 34.0), &button);
+            x += button_width + 8.0;
         }
         if self.scroll > 0.0 {
             painter
@@ -204,6 +244,7 @@ unsafe fn look(me: Id) {
         page.parts = loaders(&now).iter().map(|_| Part::Waiting).collect();
         page.service = Some(service.clone());
         page.sure = None;
+        page.signing = false;
         (now, page.round, service)
     };
     redraw(me);
@@ -226,6 +267,9 @@ unsafe fn go(me: Id, to: Where, scroll: f64) {
         page.now = Some(to);
         page.scroll = scroll;
         page.note = None;
+        page.focus = 0;
+        page.signing = false;
+        page.scaled.clear();
     }
     look(me);
 }
@@ -347,6 +391,18 @@ unsafe fn activate(me: Id, action: Action) {
         }
         Action::More(index) => load_more(me, index),
         Action::Do(deed) => perform(me, deed),
+        Action::Focus(slot) => page(me).focus = slot,
+        Action::SignIn => {
+            sign_in(me);
+            return;
+        }
+        Action::SignOut => {
+            if let Some(service) = page(me).service.clone() {
+                service.sign_out();
+            }
+            web::forget_cookies_around(me);
+            go(me, Where::Login, 0.0);
+        }
     }
     redraw(me);
 }
@@ -406,39 +462,147 @@ unsafe fn scroll(me: Id, step: f64) {
     redraw(me);
 }
 
-unsafe fn typed(me: Id, event: Id) -> bool {
-    let word = match &page(me).now {
-        Some(Where::Search(word)) => word.clone(),
-        _ => return false,
-    };
-    let show = |word: String| {
-        let mut page = page(me);
-        if let Some(Part::Ready(found)) = page.parts.first_mut() {
-            for block in &mut found.blocks {
-                if let Block::Field(text) = block {
-                    *text = word.clone();
+unsafe fn field_text(page: &Page, slot: usize) -> String {
+    for part in &page.parts {
+        if let Part::Ready(found) = part {
+            for block in &found.blocks {
+                if let Block::Field(field) = block {
+                    if field.slot == slot {
+                        return field.text.clone();
+                    }
                 }
             }
         }
-        page.now = Some(Where::Search(word));
-    };
-    match msg!(event, "keyCode", () -> u16) {
-        key::RETURN => look(me),
-        key::BACKSPACE => {
-            let mut word = word;
-            word.pop();
-            show(word);
+    }
+    String::new()
+}
+
+enum Edit {
+    Erase,
+    Add(String),
+}
+
+fn edit_field(page: &mut Page, focus: usize, edit: &Edit) -> Option<String> {
+    let mut updated = None;
+    for part in &mut page.parts {
+        if let Part::Ready(found) = part {
+            for block in &mut found.blocks {
+                if let Block::Field(field) = block {
+                    if field.slot == focus {
+                        match edit {
+                            Edit::Erase => {
+                                field.text.pop();
+                            }
+                            Edit::Add(text) => field.text.push_str(text),
+                        }
+                        updated = Some(field.text.clone());
+                    }
+                }
+            }
         }
+    }
+    updated
+}
+
+unsafe fn sign_in(me: Id) {
+    let (round, service, user, pass) = {
+        let mut page = page(me);
+        if page.signing {
+            return;
+        }
+        let user = field_text(&page, 0);
+        let pass = field_text(&page, 1);
+        let Some(service) = page.service.clone() else {
+            return;
+        };
+        if user.trim().is_empty() || pass.is_empty() {
+            page.note = Some(say!("Type your username and password."));
+            drop(page);
+            redraw(me);
+            return;
+        }
+        page.signing = true;
+        page.note = Some(say!("Signing in…"));
+        (page.round, service, user, pass)
+    };
+    redraw(me);
+    objc_retain(me);
+    std::thread::spawn(move || {
+        let result = service.login(&user, &pass);
+        on_main(move || unsafe {
+            if page(me).round == round {
+                page(me).signing = false;
+                match result {
+                    Ok(()) => {
+                        page(me).note = None;
+                        go(me, Where::Profile(ME), 0.0);
+                    }
+                    Err(reason) => {
+                        page(me).note = Some(reason);
+                        redraw(me);
+                    }
+                }
+            }
+            objc_release(me);
+        });
+    });
+}
+
+unsafe fn typed(me: Id, event: Id) -> bool {
+    let (now, focus) = {
+        let page = page(me);
+        match &page.now {
+            Some(now) => (now.clone(), page.focus),
+            None => return false,
+        }
+    };
+    let slots = match &now {
+        Where::Login => 2,
+        Where::Search(_) | Where::Find(_) | Where::Catalog { .. } => 1,
+        _ => return false,
+    };
+    let edit = match msg!(event, "keyCode", () -> u16) {
+        key::TAB if slots > 1 => {
+            page(me).focus = (focus + 1) % slots;
+            redraw(me);
+            return true;
+        }
+        key::RETURN => {
+            match &now {
+                Where::Login => sign_in(me),
+                _ => {
+                    page(me).note = None;
+                    look(me);
+                }
+            }
+            return true;
+        }
+        key::BACKSPACE => Edit::Erase,
         _ => {
             let letters = text(msg!(event, "characters", () -> Id));
             let is_text = |c: char| !c.is_control() && !('\u{f700}'..='\u{f8ff}').contains(&c);
             if letters.is_empty() || !letters.chars().all(is_text) {
                 return false;
             }
-            show(word + &letters);
+            Edit::Add(letters)
         }
+    };
+    let updated = {
+        let mut page = page(me);
+        let updated = edit_field(&mut page, focus, &edit);
+        if let Some(text) = &updated {
+            match &mut page.now {
+                Some(Where::Search(word)) => *word = text.clone(),
+                Some(Where::Find(word)) => *word = text.clone(),
+                Some(Where::Catalog { word, .. }) => *word = text.clone(),
+                _ => {}
+            }
+        }
+        updated
+    };
+    if updated.is_some() {
+        redraw(me);
     }
-    redraw(me);
     true
 }
 

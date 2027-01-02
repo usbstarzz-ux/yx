@@ -105,13 +105,13 @@ pub fn inventory(page: &Where, service: &Service, cursor: &str) -> Answer {
     }
     let (json, kind, tiles) = match wanted(page) {
         Things::Asset(PLACES) => {
-            let path = format!("/v2/users/{id}/games?accessFilter=Public&limit=50&sortOrder=Desc");
+            let path = format!("/v2/users/{id}/games?accessFilter=Public&limit=30&sortOrder=Desc");
             let json = service.get("games", &with_cursor(path, cursor))?;
             let tiles = game_tiles(&json);
             (json, Tiles::Games, tiles)
         }
         Things::Asset(BADGES) => {
-            let path = format!("/v1/users/{id}/badges?limit=50&sortOrder=Desc");
+            let path = format!("/v1/users/{id}/badges?limit=30&sortOrder=Desc");
             let json = service.get("badges", &with_cursor(path, cursor))?;
             let tiles = badge_tiles(&json);
             (json, Tiles::Things, tiles)
@@ -123,7 +123,7 @@ pub fn inventory(page: &Where, service: &Service, cursor: &str) -> Answer {
             (Json::Null, Tiles::Things, tiles)
         }
         Things::Bundle(kind) => {
-            let path = format!("/v1/users/{id}/bundles/{kind}?limit=50&sortOrder=Desc");
+            let path = format!("/v1/users/{id}/bundles/{kind}?limit=30&sortOrder=Desc");
             let json = service.get("catalog", &with_cursor(path, cursor))?;
             let tile = |bundle: &Json| {
                 let id = bundle.get("id").number() as u64;
@@ -138,7 +138,7 @@ pub fn inventory(page: &Where, service: &Service, cursor: &str) -> Answer {
             (json, Tiles::Things, tiles)
         }
         Things::Asset(kind) => {
-            let path = format!("/v2/users/{id}/inventory/{kind}?limit=50&sortOrder=Desc");
+            let path = format!("/v2/users/{id}/inventory/{kind}?limit=30&sortOrder=Desc");
             let json = service.get("inventory", &with_cursor(path, cursor))?;
             let tile = |thing: &Json| {
                 let id = thing.get("assetId").number() as u64;
@@ -172,7 +172,7 @@ pub fn favorites_head(page: &Where, service: &Service, _: &str) -> Answer {
 
 pub fn favorites(page: &Where, service: &Service, cursor: &str) -> Answer {
     let id = id_of(page, service)?;
-    let path = format!("/v2/users/{id}/favorite/games?limit=50&sortOrder=Desc");
+    let path = format!("/v2/users/{id}/favorite/games?limit=30&sortOrder=Desc");
     let json = service.get("games", &with_cursor(path, cursor))?;
     let tiles = game_tiles(&json);
     if tiles.is_empty() && cursor.is_empty() {

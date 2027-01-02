@@ -164,7 +164,6 @@ pub fn launch(
 
 fn variables(settings: &Settings, picked: &Picked) -> Vec<(&'static str, String)> {
     let on = |value: bool| if value { "on" } else { "off" };
-    let fast = matches!(settings.mode, Mode::Auto | Mode::Fps);
     let percent = if settings.low_memory {
         50
     } else {
@@ -181,11 +180,10 @@ fn variables(settings: &Settings, picked: &Picked) -> Vec<(&'static str, String)
     } else {
         "full"
     };
-    let only_when_needed = settings.mode == Mode::Auto && picked.on_a_laptop && moves;
-    let full_power = if only_when_needed && picked.way == Way::Vulkan {
-        "needed"
-    } else {
-        on(fast)
+    let full_power = match settings.mode {
+        Mode::Auto => "needed",
+        Mode::Fps => "on",
+        _ => "off",
     };
     let mut variables = vec![
         ("YX_METAL", metal.into()),
@@ -201,17 +199,21 @@ fn variables(settings: &Settings, picked: &Picked) -> Vec<(&'static str, String)
         ("YX_LARGE_PAGES", "off".into()),
         ("YX_BATTERY", battery.into()),
         ("YX_LANGUAGE", words::chosen().code().into()),
+        ("MALLOC_ARENA_MAX", "2".into()),
+        ("MALLOC_MMAP_THRESHOLD_", "65536".into()),
+        ("MALLOC_TRIM_THRESHOLD_", "65536".into()),
+        ("MIMALLOC_ARENA_EAGER_COMMIT", "0".into()),
+        ("MIMALLOC_EAGER_COMMIT", "0".into()),
+        ("MIMALLOC_PURGE_DELAY", "0".into()),
+        ("MIMALLOC_PAGE_RECLAIM_ON_FREE", "1".into()),
+        ("MIMALLOC_PAGE_FULL_RETAIN", "0".into()),
+        ("MIMALLOC_PAGE_COMMIT_ON_DEMAND", "1".into()),
     ];
     if picked.way == Way::OpenGl {
         variables.push(("mesa_glthread", "true".into()));
         if std::env::var_os("DRI_PRIME").is_none() {
             variables.extend(cards::variables_for_opengl());
         }
-    }
-    if settings.low_memory {
-        variables.push(("MALLOC_ARENA_MAX", "2".into()));
-        variables.push(("MALLOC_MMAP_THRESHOLD_", "65536".into()));
-        variables.push(("MALLOC_TRIM_THRESHOLD_", "65536".into()));
     }
     variables
 }
@@ -334,11 +336,20 @@ mod tests {
         for (name, expected) in [
             ("YX_METAL", "1"),
             ("YX_SERVERS", "near"),
-            ("YX_FPS", "unlimited"),
+            ("YX_FPS", "60"),
             ("YX_LARGE_PAGES", "off"),
-            ("YX_FULL_POWER", "on"),
+            ("YX_FULL_POWER", "needed"),
             ("YX_BATTERY", "save"),
             ("YX_COUNTER", "off"),
+            ("MALLOC_ARENA_MAX", "2"),
+            ("MALLOC_MMAP_THRESHOLD_", "65536"),
+            ("MALLOC_TRIM_THRESHOLD_", "65536"),
+            ("MIMALLOC_ARENA_EAGER_COMMIT", "0"),
+            ("MIMALLOC_EAGER_COMMIT", "0"),
+            ("MIMALLOC_PURGE_DELAY", "0"),
+            ("MIMALLOC_PAGE_RECLAIM_ON_FREE", "1"),
+            ("MIMALLOC_PAGE_FULL_RETAIN", "0"),
+            ("MIMALLOC_PAGE_COMMIT_ON_DEMAND", "1"),
             ("mesa_glthread", "-"),
         ] {
             assert_eq!(value(&auto, name), expected, "{name}");

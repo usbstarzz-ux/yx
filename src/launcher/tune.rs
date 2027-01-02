@@ -80,7 +80,7 @@ fn largest_textures(hardware: &Hardware) -> u32 {
     let gigabytes = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
     let own = hardware.card.as_ref().filter(|card| !card.shares_memory);
     let of_the_card = own.map(|card| gigabytes(card.memory));
-    match gigabytes(hardware.memory) {
+    let size = match gigabytes(hardware.memory) {
         memory if memory > 0.1 && memory < 4.5 => 0,
         memory if memory > 0.1 && memory < 6.5 => 1,
         _ => match of_the_card {
@@ -88,7 +88,8 @@ fn largest_textures(hardware: &Hardware) -> u32 {
             Some(memory) if memory > 5.5 => 3,
             _ => 2,
         },
-    }
+    };
+    size.min(2)
 }
 
 impl Tuning {
@@ -122,7 +123,7 @@ impl Tuning {
                 flags.push(("DFFlagDisableDPIScale", "True"));
             }
         } else {
-            if largest < 2 || largest == 3 && level >= 8 {
+            if largest < 2 || largest == 2 && level >= 8 {
                 flags.extend(textures(largest));
             }
             if level <= 5 {
@@ -407,10 +408,12 @@ mod tests {
         let textures = "DFIntTextureQualityOverride";
         let smoothing = "FIntDebugForceMSAASamples";
         let few = "DFIntDebugFRMQualityLevelOverride";
-        assert_eq!(flag(Mode::Auto, 9, &pc(8151), textures), "3");
+        assert_eq!(flag(Mode::Auto, 9, &pc(8151), textures), "2");
         assert_eq!(flag(Mode::Auto, 6, &pc(8151), textures), "");
         assert_eq!(flag(Mode::Auto, 6, &pc(2048), textures), "1");
-        assert_eq!(flag(Mode::Auto, 9, &pc(4096), textures), "");
+        assert_eq!(flag(Mode::Auto, 9, &pc(4096), textures), "2");
+        assert_eq!(flag(Mode::Quality, 9, &pc(8151), textures), "2");
+        assert_eq!(flag(Mode::Balanced, 9, &pc(8151), textures), "2");
         assert_eq!(flag(Mode::Auto, 5, &pc(8151), smoothing), "1");
         assert_eq!(flag(Mode::Auto, 6, &pc(8151), smoothing), "");
         assert_eq!(flag(Mode::Auto, 1, &pc(8151), few), "");

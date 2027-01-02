@@ -11,7 +11,7 @@ use crate::mac::appkit::{event, screen, wl};
 
 pub use crate::mac::appkit::ui::now;
 
-pub const FRAME_TIME: f64 = 0.0075;
+pub const FRAME_TIME: f64 = 1.0 / 60.0;
 
 const WINDOW: usize = 1;
 const HAND: u32 = 4;

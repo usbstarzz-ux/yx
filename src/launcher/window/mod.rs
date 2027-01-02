@@ -5,6 +5,7 @@ mod paint;
 mod pictures;
 
 use std::f64::consts::TAU;
+use std::fmt::Write as _;
 
 use self::pages::Shown;
 use self::paint::{spot_at, Painter, TOP_BAR};
@@ -31,7 +32,7 @@ const LOGO: f64 = if cfg!(target_os = "macos") {
     16.0
 };
 
-const SECONDS_UNTIL_REST: f64 = 20.0;
+const SECONDS_UNTIL_REST: f64 = 4.0;
 const ON_MACOS: bool = cfg!(target_os = "macos");
 
 mod key {
@@ -153,6 +154,7 @@ struct Window {
     state: State,
     tab: Tab,
     places: Vec<(Spot, Rect)>,
+    page_places: Vec<(Spot, Rect)>,
     hovered: Option<Spot>,
     pressed: Option<Spot>,
     focused: Option<Spot>,
@@ -175,6 +177,9 @@ struct Window {
     pixels: Vec<u32>,
     wall: Wall,
     lit: Vec<u8>,
+    shares: Vec<f64>,
+    shares_width: f64,
+    percent: String,
 }
 
 impl Window {
@@ -187,6 +192,7 @@ impl Window {
             state,
             tab: Tab::Play,
             places: vec![],
+            page_places: vec![],
             hovered: None,
             pressed: None,
             focused: None,
@@ -207,6 +213,9 @@ impl Window {
             pixels: vec![],
             wall: Wall::new(0, 0),
             lit: vec![],
+            shares: vec![],
+            shares_width: 0.0,
+            percent: String::new(),
         }
     }
 
@@ -360,6 +369,7 @@ impl Window {
         x: f64,
         wide: f64,
         seen: Rect,
+        places: Vec<(Spot, Rect)>,
     ) -> Painter<'pen, 'canvas> {
         Painter {
             pen,
@@ -367,7 +377,7 @@ impl Window {
             y: 0.0,
             wide,
             seen,
-            places: vec![],
+            places,
             hovered: self.hovered,
             pressed: self.pressed,
             focused: self.focused,
@@ -378,7 +388,9 @@ impl Window {
         let (x, wide) = page_place(width);
         let seen = rect(RAIL, 0.0, width - RAIL, height);
         pen.clip(&Path::rect(seen));
-        let mut painter = self.painter(pen, x, wide, seen);
+        let mut places = std::mem::take(&mut self.page_places);
+        places.clear();
+        let mut painter = self.painter(pen, x, wide, seen, places);
         let start = TOP - self.scrolled + (1.0 - self.entered) * 16.0;
         painter.y = start;
         pages::draw(self.tab, &mut painter, &self.shown);
@@ -392,7 +404,7 @@ impl Window {
                 place.h -= hidden;
             }
         }
-        self.places = std::mem::take(&mut painter.places);
+        self.page_places = std::mem::take(&mut painter.places);
         self.longest_scroll = (end - height).max(0.0);
         if self.longest_scroll > 0.0 {
             let track = height - 24.0;
@@ -421,7 +433,9 @@ impl Window {
             18.0,
         );
 
-        let mut painter = self.painter(pen, 14.0, RAIL - 28.0, rail);
+        let mut places = std::mem::take(&mut self.places);
+        places.clear();
+        let mut painter = self.painter(pen, 14.0, RAIL - 28.0, rail, places);
         let tab_place = |index: f64| rect(14.0, LOGO + 82.0 + index * 42.0, RAIL - 28.0, 36.0);
         painter
             .pen
@@ -461,7 +475,7 @@ impl Window {
             painter.cross(cross_place(width));
         }
         let mut places = std::mem::take(&mut painter.places);
-        places.append(&mut self.places);
+        places.append(&mut self.page_places);
         self.places = places;
     }
 
@@ -474,8 +488,10 @@ impl Window {
         self.wall.draw(&self.mood, heap, 11.0);
 
         let cross = cross_place(width);
-        let shares: Vec<f64> = (0..self.wall.width * self.wall.height)
-            .map(|index| {
+        let mut shares = std::mem::take(&mut self.shares);
+        if self.shares_width != width || shares.len() != self.wall.width * self.wall.height {
+            shares.resize(self.wall.width * self.wall.height, 0.0);
+            for (index, share) in shares.iter_mut().enumerate() {
                 let x = RAIL + ((index % columns) as f64 + 0.5) * STEP;
                 let y = ((index / columns) as f64 + 0.5) * STEP;
                 let beside_the_text = (x - page - 318.0) / 70.0;
@@ -486,28 +502,35 @@ impl Window {
                 } else {
                     (dx.hypot(dy) - 20.0) / 16.0
                 };
-                beside_the_text.clamp(0.0, 1.0)
+                *share = beside_the_text.clamp(0.0, 1.0)
                     * above_the_boxes.clamp(0.0, 1.0)
-                    * around_the_cross.clamp(0.0, 1.0)
-            })
-            .collect();
+                    * around_the_cross.clamp(0.0, 1.0);
+            }
+            self.shares_width = width;
+        }
+        let mouse = self.mouse;
         for (index, (lamp, share)) in self.wall.lamps.iter_mut().zip(&shares).enumerate() {
             if *share == 0.0 {
                 *lamp = 0.0;
                 continue;
             }
-            let glow = self.mouse.map_or(0.0, |(x, y)| {
+            let glow = mouse.map_or(0.0, |(x, y)| {
                 let dx = (index % columns) as f64 + 0.5 - (x - RAIL) / STEP;
                 let dy = (index / columns) as f64 + 0.5 - y / STEP;
                 (1.0 - (dx * dx + dy * dy) / 260.0).max(0.0).powi(2) * 0.1
             });
             *lamp = ((*lamp as f64 + glow) * share) as f32;
         }
-        if let View::Busy(_, Some(part)) = &self.shown.view {
-            let percent = format!("{}%", (part * 100.0) as u32);
-            let letters = percent.len() as i32 * 7;
+        let part = match &self.shown.view {
+            View::Busy(_, Some(part)) => Some(*part),
+            _ => None,
+        };
+        if let Some(part) = part {
+            self.percent.clear();
+            let _ = write!(self.percent, "{}%", (part * 100.0) as u32);
+            let letters = self.percent.len() as i32 * 7;
             let left = ((page + wide - RAIL) / STEP) as i32 - letters;
-            self.wall.write(left, 47, &percent);
+            self.wall.write(left, 47, &self.percent);
         }
 
         let step = STEP * scale;
@@ -529,6 +552,7 @@ impl Window {
             let place = (index % columns, index / columns);
             draw_lamp(pixels, size, (origin, step), place, radius, light);
         }
+        self.shares = shares;
     }
 
     fn handle(&mut self, input: Input) {
@@ -829,5 +853,24 @@ pub fn run(board: &'static Board) -> bool {
             (left * 1000.0).ceil().max(1.0) as i32
         };
         pane::wait(&board.bell, wait);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_launcher_paints_in_grey() {
+        for color in [BACK, DARK, LINE, SOFT, TEXT, FULL, mix(BACK, TEXT, 0.42)] {
+            assert_eq!(color[0], color[1]);
+            assert_eq!(color[1], color[2]);
+        }
+        let mut pixels = vec![grey(BACK[0]); 32 * 32];
+        draw_lamp(&mut pixels, (32, 32), (0.0, 8.0), (1, 1), 6.0, 0.8);
+        for pixel in pixels {
+            let (red, green, blue) = (pixel >> 16 & 255, pixel >> 8 & 255, pixel & 255);
+            assert!(red == green && green == blue, "{pixel:08x}");
+        }
     }
 }

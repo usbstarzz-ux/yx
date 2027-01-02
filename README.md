@@ -285,18 +285,21 @@ Roblox opens many of its own pages as a website. yx has no browser in it, so it 
 
 | Page | What you can do there |
 |---|---|
+| Sign in | type your Roblox name and password; yx signs in through Roblox's own service and keeps the session for Roblox |
+| Home (Play) | browse the top playing, trending, up-and-coming, friends and revisited games |
+| Catalog | search items, filter by category, open an item, bundle or free item and see its details |
+| Search | find games, people and catalog items together |
 | Profile | see who it is and what they play, follow, add or remove a friend, join their game |
 | Friends, followers, following, requests | accept and decline requests |
-| Search | find people by name |
 | Inventory, favorites | look around |
 | Game | join, see passes, badges, creator and numbers |
 | Servers | private servers, servers with your friends and public ones, with players and ping, each with Join |
 | Store of a game | see its passes |
 | Communities | see games, roles and members, join and leave |
 
-They work with the login you have in Roblox. **Buying, messages, trades, account settings and security checks open in your browser**, and so does every other page. If Roblox asks for a security check on one of these pages, yx says so and doesn't try to get around it. Every page also has a button for your browser.
+Pages share the login the app has stored. **Buying, messages, trades, account settings and security checks open in your browser**, and so does every other page. If Roblox asks for a security check while signing in or on one of these pages, yx says so and doesn't try to get around it. Every page also has a button for your browser, and the top bar links Home, Catalog, Search and Sign in or Profile.
 
-What only your login can show, such as your friends and requests, has been tested with a stand-in for Roblox's website, not with a real account.
+What only your login can show, such as your friends and requests, has been tested with a stand-in for Roblox's website, not with a real account. A full sign-in, catalog browsing and search have not been tried with a real account.
 
 ## Voice chat
 

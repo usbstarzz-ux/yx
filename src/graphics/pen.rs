@@ -4,11 +4,11 @@ use super::codec::Pic;
 use super::draw::{Canvas, Path, Rgba, State, Step};
 use super::{font, Matrix, Point, Rect};
 
-pub const BACK: Rgba = gray(0.028);
-pub const DARK: Rgba = gray(0.105);
-pub const LINE: Rgba = gray(0.17);
-pub const SOFT: Rgba = gray(0.56);
-pub const TEXT: Rgba = gray(0.93);
+pub const BACK: Rgba = gray(0.0);
+pub const DARK: Rgba = gray(0.055);
+pub const LINE: Rgba = gray(0.16);
+pub const SOFT: Rgba = gray(0.58);
+pub const TEXT: Rgba = gray(0.94);
 pub const FULL: Rgba = gray(1.0);
 
 pub const fn gray(level: f64) -> Rgba {

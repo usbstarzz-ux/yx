@@ -36,6 +36,11 @@ pub enum Where {
     Profile(u64),
     People(u64, Circle),
     Search(String),
+    Find(String),
+    Home(String),
+    Catalog { category: String, word: String },
+    Item { id: u64, bundle: bool },
+    Login,
     Inventory(u64, Things),
     Favorites(u64),
     Game(u64),
@@ -43,6 +48,25 @@ pub enum Where {
     Servers(u64),
     Group(u64),
     Groups(u64),
+}
+
+pub fn category_word(text: &str) -> Option<&'static str> {
+    match text.to_ascii_lowercase().as_str() {
+        "all" | "all items" | "1" => Some("All"),
+        "body" | "18" => Some("Body"),
+        "clothing" | "3" => Some("Clothing"),
+        "accessories" | "11" => Some("Accessories"),
+        "animations" | "avataranimations" | "12" => Some("AvatarAnimations"),
+        _ => None,
+    }
+}
+
+fn query_value(query: &str, name: &str) -> Option<String> {
+    query
+        .split('&')
+        .filter_map(|pair| pair.split_once('='))
+        .find(|(key, _)| key.eq_ignore_ascii_case(name))
+        .map(|(_, value)| decoded(value))
 }
 
 fn is_language(step: &str) -> bool {
@@ -91,7 +115,10 @@ pub fn encoded(text: &str) -> String {
 
 impl Where {
     pub fn has_extras(&self) -> bool {
-        matches!(self, Where::Profile(_) | Where::Game(_) | Where::Group(_))
+        matches!(
+            self,
+            Where::Profile(_) | Where::Game(_) | Where::Group(_) | Where::Find(_)
+        )
     }
 
     pub fn read(page: &str) -> Option<Where> {
@@ -116,6 +143,27 @@ impl Where {
         };
         let id = |step: &str| step.parse::<u64>().ok().filter(|id| *id != 0);
         Some(match steps {
+            [] => Where::Home(query_value(query, "sortId").unwrap_or_default()),
+            ["login", ..] => Where::Login,
+            ["home", ..] | ["charts", ..] | ["games"] => {
+                Where::Home(query_value(query, "sortId").unwrap_or_default())
+            }
+            ["discover", ..] => Where::Home(query_value(query, "sortId").unwrap_or_default()),
+            ["catalog"] => Where::Catalog {
+                category: query_value(query, "category")
+                    .and_then(|word| category_word(&word))
+                    .unwrap_or("All")
+                    .into(),
+                word: query_value(query, "keyword").unwrap_or_default(),
+            },
+            ["catalog", item, ..] => Where::Item {
+                id: id(item)?,
+                bundle: false,
+            },
+            ["bundles", item, ..] => Where::Item {
+                id: id(item)?,
+                bundle: true,
+            },
             ["users", "profile"] => Where::Profile(ME),
             ["users", "friends"] => Where::People(ME, circle),
             ["users", "inventory"] => Where::Inventory(ME, Things::All),
@@ -124,10 +172,9 @@ impl Where {
             ["users", user, "friends"] => Where::People(id(user)?, circle),
             ["users", user, "inventory", ..] => Where::Inventory(id(user)?, Things::All),
             ["users", user, "favorites", ..] => Where::Favorites(id(user)?),
-            ["search", "users"] => {
-                let mut pairs = query.split('&').filter_map(|pair| pair.split_once('='));
-                let word = pairs.find(|(name, _)| name.eq_ignore_ascii_case("keyword"));
-                Where::Search(decoded(word.map_or("", |(_, word)| word)))
+            ["search", "users"] => Where::Search(query_value(query, "keyword").unwrap_or_default()),
+            ["search"] | ["search", "games"] => {
+                Where::Find(query_value(query, "keyword").unwrap_or_default())
             }
             ["games", "servers-section" | "servers-section-preopen-create-vip", game] => {
                 Where::Servers(id(game)?)
@@ -151,6 +198,24 @@ impl Where {
             Where::Profile(id) => user(id, "profile"),
             Where::People(id, circle) => format!("{}#!/{}", user(id, "friends"), circle.word()),
             Where::Search(word) => format!("search/users?keyword={}", encoded(word)),
+            Where::Find(word) => format!("search?keyword={}", encoded(word)),
+            Where::Home(sort) if sort.is_empty() => "home".into(),
+            Where::Home(sort) => format!("discover?sortId={}", encoded(sort)),
+            Where::Catalog { category, word } => {
+                let mut path = "catalog".to_string();
+                if category != "All" {
+                    path += &format!("?category={}", encoded(category));
+                    if !word.is_empty() {
+                        path += &format!("&keyword={}", encoded(word));
+                    }
+                } else if !word.is_empty() {
+                    path += &format!("?keyword={}", encoded(word));
+                }
+                path
+            }
+            Where::Item { id, bundle: false } => format!("catalog/{id}"),
+            Where::Item { id, bundle: true } => format!("bundles/{id}"),
+            Where::Login => "login".into(),
             Where::Inventory(id, _) => user(id, "inventory"),
             Where::Favorites(id) => user(id, "favorites"),
             Where::Game(place) => format!("games/{place}"),
@@ -171,6 +236,7 @@ mod tests {
     #[test]
     fn pages_that_yx_draws_itself() {
         for (page, wanted) in [
+            ("", Some(Where::Home(String::new()))),
             ("users/15/profile", Some(Where::Profile(15))),
             ("de/users/15/profile?x=1", Some(Where::Profile(15))),
             ("pt-br/users/15/profile/", Some(Where::Profile(15))),
@@ -193,6 +259,20 @@ mod tests {
                 "search/users?keyword=two+words%21",
                 Some(Where::Search("two words!".into())),
             ),
+            (
+                "search?keyword=two+words%21",
+                Some(Where::Find("two words!".into())),
+            ),
+            (
+                "search/games?keyword=parkour",
+                Some(Where::Find("parkour".into())),
+            ),
+            ("home", Some(Where::Home(String::new()))),
+            (
+                "discover?sortId=top-trending",
+                Some(Where::Home("top-trending".into())),
+            ),
+            ("games", Some(Where::Home(String::new()))),
             ("games/servers-section/123", Some(Where::Servers(123))),
             (
                 "games/servers-section-preopen-create-vip/9/",
@@ -206,8 +286,42 @@ mod tests {
             ("communities/7#!/forums/1", None),
             ("my/communities", Some(Where::Groups(ME))),
             ("users/0/profile", None),
-            ("catalog/1", None),
-            ("login", None),
+            (
+                "catalog",
+                Some(Where::Catalog {
+                    category: "All".into(),
+                    word: String::new(),
+                }),
+            ),
+            (
+                "catalog?category=accessories&keyword=hat",
+                Some(Where::Catalog {
+                    category: "Accessories".into(),
+                    word: "hat".into(),
+                }),
+            ),
+            (
+                "catalog?Category=11&Keyword=hat",
+                Some(Where::Catalog {
+                    category: "Accessories".into(),
+                    word: "hat".into(),
+                }),
+            ),
+            (
+                "catalog/1",
+                Some(Where::Item {
+                    id: 1,
+                    bundle: false,
+                }),
+            ),
+            (
+                "bundles/2",
+                Some(Where::Item {
+                    id: 2,
+                    bundle: true,
+                }),
+            ),
+            ("login", Some(Where::Login)),
         ] {
             assert_eq!(
                 Where::read(&format!("{}{page}", SITES[0])),
@@ -225,6 +339,26 @@ mod tests {
             Where::People(5, Circle::Following),
             Where::People(ME, Circle::Requests),
             Where::Search("a b&c=ö".into()),
+            Where::Find("a b&c=ö".into()),
+            Where::Home(String::new()),
+            Where::Home("top-trending".into()),
+            Where::Catalog {
+                category: "Accessories".into(),
+                word: "a b&c=ö".into(),
+            },
+            Where::Catalog {
+                category: "All".into(),
+                word: String::new(),
+            },
+            Where::Item {
+                id: 5,
+                bundle: false,
+            },
+            Where::Item {
+                id: 5,
+                bundle: true,
+            },
+            Where::Login,
             Where::Inventory(5, Things::All),
             Where::Favorites(ME),
             Where::Game(5),

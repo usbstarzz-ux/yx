@@ -77,6 +77,16 @@ unsafe fn listen(me: Id, ear: Id) {
     }
 }
 
+pub unsafe fn forget_cookies_around(view: Id) {
+    let page = msg!(view, "superview", () -> Id);
+    let configuration = msg!(page, "configuration", () -> Id);
+    let store = msg!(configuration, "websiteDataStore", () -> Id);
+    let store = msg!(store, "httpCookieStore", () -> Id);
+    if get(store, "list") != 0 {
+        msg!(get(store, "list"), "removeAllObjects", () -> ());
+    }
+}
+
 pub unsafe fn cookies_around(view: Id) -> Vec<Cookie> {
     let page = msg!(view, "superview", () -> Id);
     let configuration = msg!(page, "configuration", () -> Id);

@@ -6,15 +6,20 @@ use super::tune::Mode;
 use crate::files::{self, config_dir, home};
 use crate::words::Language;
 
-const FORMAT: &str = "4";
+const FORMAT: &str = "5";
 pub const SHARPNESS: [u32; 5] = [100, 85, 75, 65, 50];
 
-#[derive(Clone, Copy, Default, PartialEq, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Rate {
-    #[default]
     Unlimited,
     Screen,
     Most(u32),
+}
+
+impl Default for Rate {
+    fn default() -> Rate {
+        Rate::Most(60)
+    }
 }
 
 impl Rate {
@@ -130,12 +135,21 @@ impl Settings {
             mode => mode.unwrap_or(Mode::Auto),
         };
         let sharpness = word("sharpness").trim_end_matches('%').trim().parse().ok();
+        let fps = word("fps");
+        let rate = if fps.is_empty() {
+            Rate::default()
+        } else {
+            match Rate::read(&fps) {
+                Rate::Unlimited if !is_new => Rate::default(),
+                rate => rate,
+            }
+        };
         Settings {
             mode,
             far_view: is("view", "far"),
             graphics: Graphics::read(&word("graphics")),
             sharpness: sharpness.map(|percent: u32| percent.clamp(50, 100)),
-            rate: Rate::read(&word("fps")),
+            rate,
             counter: is("counter", "on"),
             saves_battery: !is("battery", "full"),
             near_servers: !is_new || !is("servers", "any"),
@@ -180,7 +194,7 @@ impl Settings {
                 &sharpness,
             ),
             (
-                "unlimited, screen (as many pictures as it shows) or a number",
+                "60 by default, or unlimited, screen (as many pictures as it shows) or a number",
                 "fps",
                 &self.rate.to_string(),
             ),
@@ -336,6 +350,31 @@ mod tests {
         assert_eq!(Settings::read("mode = quality").mode, Mode::Quality);
         assert!(Settings::default().near_servers);
         assert_eq!(Settings::default().mode, Mode::Auto);
+        assert_eq!(Settings::default().rate, Rate::Most(60));
+    }
+
+    #[test]
+    fn old_unlimited_becomes_60() {
+        for text in [
+            "",
+            "fps = unlimited\n",
+            "fps = 0\n",
+            "format = 4\nfps = unlimited\n",
+            "format = 4\nfps = 0\n",
+            "format = 4\nfps =\n",
+            "format = 3\n",
+        ] {
+            assert_eq!(Settings::read(text).rate, Rate::Most(60), "{text:?}");
+        }
+        for (text, rate) in [
+            ("format = 4\nfps = 144\n", Rate::Most(144)),
+            ("format = 4\nfps = screen\n", Rate::Screen),
+            ("format = 5\nfps = unlimited\n", Rate::Unlimited),
+            ("format = 5\nfps = 0\n", Rate::Unlimited),
+            ("format = 5\nfps = 60\n", Rate::Most(60)),
+        ] {
+            assert_eq!(Settings::read(text).rate, rate, "{text:?}");
+        }
     }
 
     #[test]
@@ -359,7 +398,10 @@ mod tests {
             ("0", Rate::Unlimited),
             ("60", Rate::Most(60)),
         ] {
-            assert_eq!(Settings::read(&format!("fps = {text}")).rate, rate);
+            assert_eq!(
+                Settings::read(&format!("format = 5\nfps = {text}")).rate,
+                rate
+            );
         }
         for (text, percent) in [
             ("auto", None),

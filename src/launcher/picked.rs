@@ -156,10 +156,7 @@ impl Picked {
             choice,
             by_hand: facts.by_hand.filter(|_| choice.is_some()),
             plenty_of_memory: facts.hardware.memory >= PLENTY_OF_MEMORY,
-            stays_cool: facts.hardware.laptop
-                && settings.mode == Mode::Auto
-                && settings.rate == Rate::Unlimited
-                && got_hot(facts),
+            stays_cool: facts.hardware.laptop && settings.mode == Mode::Auto && got_hot(facts),
             on_a_laptop: facts.hardware.laptop,
         }
     }
@@ -175,7 +172,7 @@ impl Picked {
     }
 
     pub fn rate(&self, settings: &Settings) -> Rate {
-        if self.stays_cool {
+        if self.stays_cool && settings.rate == Rate::Unlimited {
             Rate::Screen
         } else {
             settings.rate
@@ -409,17 +406,23 @@ mod tests {
             ..Session::default()
         }];
         let rate = |facts: &Facts, settings: &Settings| Picked::new(settings, facts).rate(settings);
-        let auto = Settings::default();
+        let auto = Settings {
+            rate: Rate::Unlimited,
+            ..Settings::default()
+        };
         assert_eq!(rate(&facts, &auto), Rate::Unlimited);
         facts.hardware.laptop = true;
         assert_eq!(rate(&facts, &auto), Rate::Screen);
         let fps = Settings {
             mode: Mode::Fps,
+            rate: Rate::Unlimited,
             ..Settings::default()
         };
         assert_eq!(rate(&facts, &fps), Rate::Unlimited);
         facts.history[0].hot = 0.05;
         assert_eq!(rate(&facts, &auto), Rate::Unlimited);
+        facts.history[0].hot = 0.6;
+        assert_eq!(rate(&facts, &Settings::default()), Rate::Most(60));
     }
 
     #[test]

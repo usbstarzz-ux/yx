@@ -51,8 +51,8 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
                 ..DESKTOP
             },
             [
-                "Vulkan 10 at 100 % for 120 fps, textures 3",
-                "Vulkan 10 at 100 % for 60 fps, textures 3",
+                "Vulkan 10 at 100 % for 120 fps, textures 2",
+                "Vulkan 10 at 100 % for 60 fps, textures 2",
                 "Vulkan 7 at 100 % for 90 fps, textures as Roblox likes",
                 "Vulkan 10 at 100 % for 240 fps, textures 2",
                 "Vulkan 1 at 100 % for 240 fps, textures 2",
@@ -67,8 +67,8 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
                 ..DESKTOP
             },
             [
-                "Vulkan 10 at 100 % for 120 fps, textures 3",
-                "Vulkan 10 at 100 % for 60 fps, textures 3",
+                "Vulkan 10 at 100 % for 120 fps, textures 2",
+                "Vulkan 10 at 100 % for 60 fps, textures 2",
                 "Vulkan 7 at 100 % for 90 fps, textures as Roblox likes",
                 "Vulkan 8 at 100 % for 240 fps, textures 2",
                 "Vulkan 1 at 100 % for 240 fps, textures 2",
@@ -99,8 +99,8 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
                 ..DESKTOP
             },
             [
-                "Vulkan 10 at 100 % for 120 fps, textures 3",
-                "Vulkan 10 at 100 % for 60 fps, textures 3",
+                "Vulkan 10 at 100 % for 120 fps, textures 2",
+                "Vulkan 10 at 100 % for 60 fps, textures 2",
                 "Vulkan 7 at 100 % for 90 fps, textures as Roblox likes",
                 "Vulkan 10 at 100 % for 144 fps, textures 2",
                 "Vulkan 1 at 100 % for 144 fps, textures 2",
@@ -116,7 +116,7 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
             },
             [
                 "Vulkan 6 at 100 % for 120 fps, textures as Roblox likes",
-                "Vulkan 10 at 100 % for 60 fps, textures 3",
+                "Vulkan 10 at 100 % for 60 fps, textures 2",
                 "Vulkan 7 at 100 % for 90 fps, textures as Roblox likes",
                 "Vulkan 10 at 100 % for 144 fps, textures 2",
                 "Vulkan 1 at 100 % for 144 fps, textures 2",
@@ -131,8 +131,8 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
                 ..DESKTOP
             },
             [
-                "Vulkan 10 at 100 % for 60 fps, textures as Roblox likes",
-                "Vulkan 10 at 100 % for 60 fps, textures as Roblox likes",
+                "Vulkan 10 at 100 % for 60 fps, textures 2",
+                "Vulkan 10 at 100 % for 60 fps, textures 2",
                 "Vulkan 7 at 100 % for 60 fps, textures as Roblox likes",
                 "Vulkan 10 at 100 % for 90 fps, textures 1",
                 "Vulkan 1 at 100 % for 90 fps, textures 1",
@@ -166,7 +166,7 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
             },
             [
                 "Vulkan 2 at 85 % for 60 fps, textures 1",
-                "Vulkan 3 at 75 % for 60 fps, textures 1",
+                "Vulkan 3 at 65 % for 60 fps, textures 1",
                 "Vulkan 2 at 85 % for 60 fps, textures 1",
                 "Vulkan 6 at 85 % for 90 fps, textures 0",
                 "Vulkan 1 at 100 % for 90 fps, textures 0",
@@ -182,11 +182,11 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
                 ..DESKTOP
             },
             [
-                "Vulkan 1 at 75 % for 60 fps, textures 0",
-                "Vulkan 3 at 75 % for 60 fps, textures 0",
-                "Vulkan 1 at 75 % for 60 fps, textures 0",
-                "Vulkan 1 at 75 % for 90 fps, textures 0",
-                "Vulkan 1 at 75 % for 90 fps, textures 0",
+                "Vulkan 1 at 65 % for 60 fps, textures 0",
+                "Vulkan 3 at 65 % for 60 fps, textures 0",
+                "Vulkan 1 at 65 % for 60 fps, textures 0",
+                "Vulkan 1 at 65 % for 90 fps, textures 0",
+                "Vulkan 1 at 65 % for 90 fps, textures 0",
             ],
         ),
         (
@@ -200,8 +200,8 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
                 ..LAPTOP
             },
             [
-                "Vulkan 10 at 75 % for 120 fps, textures 3",
-                "Vulkan 10 at 100 % for 60 fps, textures 3",
+                "Vulkan 10 at 75 % for 120 fps, textures 2",
+                "Vulkan 10 at 100 % for 60 fps, textures 2",
                 "Vulkan 7 at 100 % for 90 fps, textures as Roblox likes",
                 "Vulkan 10 at 100 % for 165 fps, textures 2",
                 "Vulkan 1 at 100 % for 165 fps, textures 2",
@@ -232,7 +232,7 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
             },
             [
                 "Vulkan 2 at 85 % for 60 fps, textures as Roblox likes",
-                "Vulkan 3 at 75 % for 60 fps, textures as Roblox likes",
+                "Vulkan 3 at 65 % for 60 fps, textures as Roblox likes",
                 "Vulkan 2 at 85 % for 60 fps, textures as Roblox likes",
                 "Vulkan 8 at 75 % for 90 fps, textures 0",
                 "Vulkan 1 at 100 % for 90 fps, textures 0",
@@ -246,11 +246,11 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
                 ..LAPTOP
             },
             [
-                "Vulkan 1 at 75 % for 60 fps, textures as Roblox likes",
-                "Vulkan 3 at 75 % for 60 fps, textures as Roblox likes",
-                "Vulkan 1 at 75 % for 60 fps, textures as Roblox likes",
-                "Vulkan 1 at 75 % for 90 fps, textures 0",
-                "Vulkan 1 at 75 % for 90 fps, textures 0",
+                "Vulkan 1 at 65 % for 60 fps, textures as Roblox likes",
+                "Vulkan 3 at 65 % for 60 fps, textures as Roblox likes",
+                "Vulkan 1 at 65 % for 60 fps, textures as Roblox likes",
+                "Vulkan 1 at 65 % for 90 fps, textures 0",
+                "Vulkan 1 at 65 % for 90 fps, textures 0",
             ],
         ),
         (
@@ -316,7 +316,7 @@ fn typical() -> Vec<(Pc, [&'static str; 5])> {
             },
             [
                 "Vulkan 6 at 75 % for 120 fps, textures as Roblox likes",
-                "Vulkan 10 at 85 % for 60 fps, textures as Roblox likes",
+                "Vulkan 10 at 85 % for 60 fps, textures 2",
                 "Vulkan 5 at 100 % for 90 fps, textures as Roblox likes",
                 "Vulkan 10 at 100 % for 120 fps, textures 0",
                 "Vulkan 1 at 100 % for 120 fps, textures 0",

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::address::{encoded, Circle, ME};
-use super::block::Deed;
+use super::block::{Deed, Field};
 use super::picture::Kind;
 use super::service::list_of;
 use super::user::{id_of, presences, shown_name, small_head};
@@ -175,7 +175,17 @@ pub fn search_head(page: &Where, _: &Service, _: &str) -> Answer {
         return Ok(Found::default());
     };
     let title = Block::Title(say!("Find people"), None);
-    Ok(vec![title, Block::Field(word.clone())].into())
+    Ok(vec![
+        title,
+        Block::Field(Field {
+            slot: 0,
+            label: String::new(),
+            hint: say!("Type a name and press Enter"),
+            text: word.clone(),
+            secret: false,
+        }),
+    ]
+    .into())
 }
 
 pub fn search(page: &Where, service: &Service, cursor: &str) -> Answer {

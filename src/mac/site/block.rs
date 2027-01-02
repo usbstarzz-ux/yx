@@ -6,7 +6,7 @@ use super::picture::{self, Picture};
 use crate::graphics::codec::Pic;
 use crate::graphics::draw::{Path, Rgba};
 use crate::graphics::font;
-use crate::graphics::pen::{gray, mix, Pen, BACK, DARK, FULL, LINE, SOFT, TEXT};
+use crate::graphics::pen::{mix, Pen, BACK, DARK, FULL, LINE, SOFT, TEXT};
 use crate::graphics::{Point, Rect};
 use crate::words::say;
 
@@ -16,7 +16,6 @@ pub const TOP: f64 = 62.0;
 const GAP: f64 = 12.0;
 const ROW: f64 = 62.0;
 const BUTTON: f64 = 34.0;
-const FACE: Rgba = gray(0.14);
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Deed {
@@ -45,6 +44,18 @@ pub enum Action {
     More(usize),
     Back,
     Again,
+    SignIn,
+    SignOut,
+    Focus(usize),
+}
+
+#[derive(Clone, Debug)]
+pub struct Field {
+    pub slot: usize,
+    pub label: String,
+    pub hint: String,
+    pub text: String,
+    pub secret: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -133,7 +144,7 @@ pub enum Block {
     Title(String, Option<Button>),
     Text(String),
     Note(String),
-    Field(String),
+    Field(Field),
     Row(Row),
     Grid(Tiles, Vec<Tile>),
 }
@@ -204,6 +215,7 @@ pub struct Painter<'a, 'b> {
     pub wide: f64,
     pub high: f64,
     pub y: f64,
+    pub focus: usize,
     pub spots: Vec<(Rect, Action)>,
     pub missing: Vec<Picture>,
 }
@@ -275,7 +287,7 @@ impl Painter<'_, '_> {
             let pixels = pixels.clone();
             return self.pen.picture(place, round, &pixels);
         }
-        self.pen.fill(place, round, FACE);
+        self.pen.fill(place, round, mix(DARK, FULL, 0.05));
         match picture::find(picture) {
             Some(whole) => {
                 let fit = (size.0 as f64 / whole.w as f64).min(size.1 as f64 / whole.h as f64);
@@ -303,7 +315,7 @@ impl Painter<'_, '_> {
             Block::Title(title, button) => self.title(title, button.as_ref()),
             Block::Text(text) => self.paragraphs(text, 13.5, 20.0, TEXT),
             Block::Note(text) => self.paragraphs(text, 13.0, 19.0, SOFT),
-            Block::Field(text) => self.field(text),
+            Block::Field(field) => self.field(field),
             Block::Row(row) => self.row(row),
             Block::Grid(kind, tiles) => self.grid(*kind, tiles),
         }
@@ -478,26 +490,42 @@ impl Painter<'_, '_> {
         self.y += 14.0;
     }
 
-    fn field(&mut self, text: &str) {
-        let place = rect(self.left, self.y, self.wide.min(420.0), 40.0);
+    fn field(&mut self, field: &Field) {
+        if !field.label.is_empty() {
+            let label = self.pen.fitted(12.0, true, &field.label, self.wide);
+            self.pen
+                .text(self.left, self.y + 13.0, 0.0, 12.0, true, &label, SOFT);
+            self.y += 18.0;
+        }
+        let place = rect(self.left, self.y, self.wide.min(420.0), 42.0);
+        self.spot(place, &Action::Focus(field.slot));
+        let focused = field.slot == self.focus;
         self.pen.fill(place, 12.0, DARK);
-        self.pen.ring(place.inset(0.5, 0.5), 11.5, 1.0, LINE);
+        let edge = if focused { FULL } else { LINE };
+        self.pen.ring(place.inset(0.5, 0.5), 11.5, 1.0, edge);
         let room = place.w - 34.0;
-        let mut shown = text.to_string();
+        let whole = if field.secret {
+            "*".repeat(field.text.chars().count())
+        } else {
+            field.text.clone()
+        };
+        let mut shown = whole;
         while self.pen.width(14.0, false, &shown) > room && !shown.is_empty() {
             shown.remove(0);
         }
-        let (x, y) = (place.x + 16.0, place.y + 25.0);
-        if text.is_empty() {
-            let hint = say!("Type a name and press Enter");
-            self.pen.text(x + 4.0, y, 0.0, 14.0, false, &hint, SOFT);
+        let (x, y) = (place.x + 16.0, place.y + 26.0);
+        if field.text.is_empty() {
+            let hint = self.pen.fitted(14.0, false, &field.hint, room);
+            self.pen.text(x, y, 0.0, 14.0, false, &hint, SOFT);
         } else {
             self.pen.text(x, y, 0.0, 14.0, false, &shown, FULL);
         }
-        let end = x + self.pen.width(14.0, false, &shown) + 1.5;
-        let top = place.y + 12.0;
-        self.pen.fill(rect(end, top, 1.5, 17.0), 0.0, FULL);
-        self.y += 58.0;
+        if focused {
+            let end = x + self.pen.width(14.0, false, &shown) + 1.5;
+            let top = place.y + 13.0;
+            self.pen.fill(rect(end, top, 1.5, 17.0), 0.0, FULL);
+        }
+        self.y += 42.0 + 14.0;
     }
 
     fn row(&mut self, row: &Row) {

@@ -567,13 +567,63 @@ fn online(painter: &mut Painter, shown: &Shown) {
         settings.links,
     );
     painter.section(&say!("Roblox pages"));
-    painter.button(Spot::Do(Act::Page("https://www.roblox.com/users/profile")), &say!("Profile"), true);
-    painter.button(Spot::Do(Act::Page("https://www.roblox.com/users/friends")), &say!("Friends"), true);
-    painter.button(Spot::Do(Act::Page("https://www.roblox.com/users/profile#!/inventory")), &say!("Inventory"), true);
-    painter.button(Spot::Do(Act::Page("https://www.roblox.com/users/favorites#!/places")), &say!("Favorites"), true);
-    painter.button(Spot::Do(Act::Page("https://www.roblox.com/communities")), &say!("Groups"), true);
-    painter.button(Spot::Do(Act::Page("https://www.roblox.com/my/messages")), &say!("Messages"), true);
-    painter.button(Spot::Do(Act::Page("https://www.roblox.com/my/account")), &say!("Settings"), true);
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/home")),
+        &say!("Home"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/catalog")),
+        &say!("Catalog"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/search?keyword=")),
+        &say!("Search"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/login")),
+        &say!("Sign in"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/users/profile")),
+        &say!("Profile"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/users/friends")),
+        &say!("Friends"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page(
+            "https://www.roblox.com/users/profile#!/inventory",
+        )),
+        &say!("Inventory"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/users/favorites#!/places")),
+        &say!("Favorites"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/communities")),
+        &say!("Groups"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/my/messages")),
+        &say!("Messages"),
+        true,
+    );
+    painter.button(
+        Spot::Do(Act::Page("https://www.roblox.com/my/account")),
+        &say!("Settings"),
+        true,
+    );
 }
 
 fn system_page(painter: &mut Painter, shown: &Shown) {

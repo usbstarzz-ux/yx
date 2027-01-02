@@ -67,10 +67,10 @@ The code has no comments. This is what is worth knowing before changing a file; 
 | `launcher/linux/desk.rs` | yx in the desktop's menu, and as the program that opens the Play links of Roblox's website. It also writes the logo into the icon folders. |
 | `launcher/hardware.rs` | What the computer is made of, in words, and how strong its card is. `class` sorts cards by their own memory; a card that shares the RAM counts as weak. `launcher/linux/hardware.rs` and `launcher/macos/hardware.rs` ask the system. |
 | `launcher/roblox.rs` | The official Roblox app for Macs, the one for Intel or the one for ARM, exactly as Roblox's own servers hand it out: which version is current, which one is here, and the way from one to the other. The new app is complete and checked before the old one goes away. The version before stays until the new one has shown its window. If that fails, `go_back` puts the old one back and notes the bad one, so it is not tried again. |
-| `launcher/settings.rs` | The settings file. |
+| `launcher/settings.rs` | The settings file. The frame rate is 60 by default; older files that said unlimited become 60 too. |
 | `launcher/tune.rs` | The modes. Writes the level and the style into Roblox's own settings file, and the file with fast flags, only from the list Roblox allows. What the user had before is noted in `tuned` and comes back with the mode "Roblox's menu". If the level in Roblox's file is not the one yx wrote, it was chosen by hand, and it counts. A flags file that yx did not write is never touched. |
 | `launcher/wall.rs` | The launcher's picture: a wall of small lamps, black and white, on which blocks fall onto a heap. The heap turns with the mouse, opens up when that is on the button, and circles while there is work to do. |
-| `launcher/window/mod.rs` | The launcher's window, 920 by 580 points: tabs on the left, pages that scroll, keys (1 to 5, tab, arrows, enter), the wheel. It draws while something moves and sleeps the rest of the time. |
+| `launcher/window/mod.rs` | The launcher's window, 920 by 580 points: tabs on the left, pages that scroll, keys (1 to 5, tab, arrows, enter), the wheel. It draws while something moves, at most 60 pictures a second, and sleeps once it has been still for four seconds. |
 | `launcher/window/pages.rs` | What each tab shows. A page is only a list of calls to the painter, from top to bottom, with the state (`Shown`) as its input. |
 | `launcher/window/paint.rs` | The parts of a page: cards, rows of choices, switches, remarks, facts. The painter keeps the place where the next part goes and remembers what can be clicked. |
 | `launcher/window/graph.rs` | The small graph of the last games under Speed. |
@@ -196,7 +196,7 @@ The code has no comments. This is what is worth knowing before changing a file; 
 | `mac/metal/format.rs` | Pixel and vertex formats. |
 | `mac/metal/layer.rs` | CAMetalLayer: a swapchain on the layer's Wayland surface. `nextDrawable` waits for a free picture; the submit thread shows it. The swapchain is made anew when the drawable size, the format or the kind of synchronisation changes, and goes away with its last drawable. `enough_pictures` holds pictures back that nobody would notice: 30 a second for a window out of sight, and twice the screen's rate in Roblox's menus, which would otherwise be drawn thousands of times a second. In a game nothing is held back. |
 | `mac/metal/live.rs` | What the last half second was like: pictures a second, the slowest of a hundred, how busy the card was. The counter shows it, and `Sharpness` decides by it. It makes the picture smaller only when the card is the slow part and the goal is missed twice in a row, and larger again only when the larger picture would leave a quarter of the time free for a while. If that was too much, it waits longer before the next try, so the size does not swing. A slow processor never costs sharpness: a smaller picture would not help it. |
-| `mac/metal/memory.rs` | Memory: large blocks from the driver, cut into pieces of whole 256-byte units. Every buffer block is one big Vulkan buffer, so making a Metal buffer creates nothing in the driver. Buffers of 1 MB and more in main memory get blocks of their own, and blocks there that stay empty for five seconds go back to the system. When the card is nearly full, new textures go into main memory, so that an eighth of the card (64 to 256 MB) stays free for the pictures that are drawn on. When the driver has no large block left, a small one on the card is tried before main memory. |
+| `mac/metal/memory.rs` | Memory: large blocks from the driver, cut into pieces of whole 256-byte units. Every buffer block is one big Vulkan buffer, so making a Metal buffer creates nothing in the driver. Buffers of 1 MB and more in main memory get blocks of their own, and blocks there that stay empty for two seconds go back to the system. When the card is nearly full, new textures go into main memory, so that an eighth of the card (64 to 256 MB) stays free for the pictures that are drawn on. When the driver has no large block left, a small one on the card is tried before main memory. |
 | `mac/metal/measure.rs`, `measure.metal` | `yx measure`: draws a picture like one of a game (hills with shadows, glass, glow, tone mapping) at 1920x1080 for less than a second and says how long the card needs for it. The launcher uses it to choose a first quality. |
 | `mac/metal/live.rs` | Numbers of the last half second while the game runs. `Sharpness` moves the size of the picture between 50 and 100 % towards the goal (`YX_GOAL`), in few steps and with a pause after each, because every change makes Roblox build its pictures anew. The counter on Shift+F8 shows the same numbers. |
 | `mac/metal/own.rs` | What yx's own drawing with Metal shares: libraries, pipelines and passes made from Rust. Used by `finish.rs` and `measure.rs`. |
@@ -329,10 +329,11 @@ Roblox opens profiles, friends, inventories, servers and more as web pages. yx d
 |---|---|
 | `mac/site/address.rs` | Which page an address means (`Where`), and the address of a page for the browser. An address it does not know is not ours and goes to the browser. |
 | `mac/site/service.rs` | Questions to Roblox's web services, with the app's cookies and the token Roblox wants for changes. Refusals, checks and pauses that Roblox asks for become plain sentences; none of them is worked around. |
-| `mac/site/picture.rs` | Small pictures of people, games and things: asks for many at once, loads a few side by side, and forgets them when the page closes. |
-| `mac/site/block.rs` | The parts of a page (`Block`: head, title, text, rows, grids, buttons) and how they are drawn. |
-| `mac/site/view.rs` | The view: scrolling, clicks, back, search, and what a click does (`Action`, `Deed`). Removing a friend and leaving a community ask twice. |
-| `mac/site/user.rs`, `people.rs`, `things.rs`, `game.rs`, `group.rs`, `servers.rs` | What the pages say. |
+| `mac/site/picture.rs` | Small pictures of people, games and things: asks for many at once, loads a few side by side, keeps them small and forgets all but a few. |
+| `mac/site/block.rs` | The parts of a page (`Block`: head, title, text, rows, grids, buttons, text fields) and how they are drawn. |
+| `mac/site/view.rs` | The view: scrolling, clicks, back, search, typing into fields, and what a click does (`Action`, `Deed`). Removing a friend and leaving a community ask twice. |
+| `mac/site/login.rs`, `home.rs`, `catalog.rs`, `find.rs` | Signing in, the Play home screen, the catalog and item pages, and searching games, people and items. |
+| `mac/site/user.rs`, `people.rs`, `things.rs`, `game.rs`, `group.rs`, `servers.rs` | The other pages: profiles, people, inventories, games, communities and servers. |
 
 ## Small frameworks
 
@@ -341,7 +342,7 @@ Roblox opens profiles, friends, inventories, servers and more as web pages. yx d
 | `mac/misc/mod.rs` | Small frameworks. Most of them stand for hardware or services of Apple that this PC does not have; they say so and never pretend. |
 | `mac/misc/absent.rs` | Machine learning, contacts, photos, login items and DeviceCheck: not here, and the program is told so. |
 | `mac/misc/notes.rs` | UserNotifications through the notification service of the desktop. One sleeping thread per notification that is still on the screen. |
-| `mac/misc/web.rs` | WebKit without a browser engine. If yx draws the page itself (`site::Where::read`), that page is shown. Any other one opens in the user's own browser as soon as it would be seen, and the view says so. Nothing of a page is ever filled in, clicked or answered here: a captcha or login page is for the user, in a real browser. |
+| `mac/misc/web.rs` | WebKit without a browser engine. If yx draws the page itself (`site::Where::read`), that page is shown. Any other one opens in the user's own browser as soon as it would be seen, and the view says so. The user types their own Roblox name and password into yx's sign-in page; security checks and every other page are for the user, in a real browser. |
 
 ## How things work together
 
@@ -350,7 +351,7 @@ Roblox opens profiles, friends, inventories, servers and more as web pages. yx d
 1. **The PC.** `measure.rs` says how fast the card and the processor are, `hardware.rs` how much memory there is and what the screen is like.
 2. **The goal.** Pictures a second, from the mode and the screen: Auto 60 to 120, Quality 60, Balanced 60 to 90, Max FPS 90 to 360. On battery never more than 60.
 3. **What a picture costs.** `card_time` and `processor_time` say what a level needs on the PC yx is made on, in a middling game at 1920×1080. That is divided by the speed of this PC. A heavy game is assumed to need two and a half times as much, until something is known about the game.
-4. **The choice.** Of all levels and sizes that need at most 70 % of the time for a picture, the prettiest one wins (`LOOKS`, `SHARPNESS`). The 30 % are for crowded moments. Besides, even a heavy game must still come to 60 pictures a second. At the start the picture is not made smaller than 75 %, and never smaller than 540 lines. A level that worked before stays until it needs more than 85 %, so the choice does not swing.
+4. **The choice.** Of all levels and sizes that need at most 70 % of the time for a picture, the prettiest one wins (`LOOKS`, `SHARPNESS`). The 30 % are for crowded moments. Besides, even a heavy game must still come to 60 pictures a second. At the start the picture is not made smaller than 65 %, and never smaller than 540 lines. A level that worked before stays until it needs more than 85 %, so the choice does not swing.
 5. **Limits.** Little memory lowers the highest level, and so does a level that was once chosen by hand.
 6. **Learning.** After a game, `learn` compares what a picture really cost with what was assumed. The last twenty games count by their length, and heavy games more than light ones. A game that was played for three minutes or more counts for itself alone.
 

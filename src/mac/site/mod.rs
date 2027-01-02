@@ -1,7 +1,11 @@
 mod address;
 mod block;
+mod catalog;
+mod find;
 mod game;
 mod group;
+mod home;
+mod login;
 mod people;
 mod picture;
 mod servers;
@@ -43,6 +47,11 @@ fn loaders(page: &Where) -> &'static [Loader] {
         ],
         Where::People(..) => &[people::head, people::list],
         Where::Search(_) => &[people::search_head, people::search],
+        Where::Login => &[login::page],
+        Where::Home(_) => &[home::choices, home::games],
+        Where::Catalog { .. } => &[catalog::head, catalog::items],
+        Where::Item { .. } => &[catalog::item_head],
+        Where::Find(_) => &[find::head, find::games, find::people, find::items],
         Where::Inventory(..) => &[things::inventory_head, things::inventory],
         Where::Favorites(_) => &[things::favorites_head, things::favorites],
         Where::Game(_) => &[game::head, game::passes, game::badges],

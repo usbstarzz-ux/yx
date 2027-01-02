@@ -59,6 +59,7 @@ pub struct Wall {
     pub width: usize,
     pub height: usize,
     pub lamps: Vec<f32>,
+    blocks: Vec<Block>,
     near: Vec<f32>,
     light: Vec<f32>,
 }
@@ -69,14 +70,15 @@ impl Wall {
             width,
             height,
             lamps: vec![0.0; width * height],
+            blocks: Vec::with_capacity(HEAP.len() + 9),
             near: vec![0.0; width * height * 4],
             light: vec![0.0; width * height * 4],
         }
     }
 
-    fn blocks(&mut self, blocks: &[Block], eye: [Vector; 3], mid: (f64, f64), zoom: f64) {
+    fn raster(&mut self, eye: [Vector; 3], mid: (f64, f64), zoom: f64) {
         const SUN: Vector = [-0.52, 0.74, -0.43];
-        for block in blocks {
+        for block in &self.blocks {
             let center = eye.map(|ray| dot(block.at, ray));
             let ray = eye.map(|ray| {
                 [
@@ -157,7 +159,7 @@ impl Wall {
         self.near.fill(f32::MAX);
         self.light.fill(0.0);
         let one = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-        let mut blocks = vec![];
+        self.blocks.clear();
         let (yaw, pitch) = (
             std::f64::consts::FRAC_PI_4
                 + mood.x * 0.45
@@ -187,7 +189,7 @@ impl Wall {
                     mood.open * 0.5 * angle.cos(),
                 )
             });
-            blocks.push(Block {
+            self.blocks.push(Block {
                 at: sum(
                     mul(away, 1.0 + mood.open * 0.62),
                     [0.0, height + float, 0.0],
@@ -212,7 +214,7 @@ impl Wall {
             });
             let seen =
                 ease(mood.time / 1.2) * (fall * 6.0).min(1.0) * ((1.0 - fall) * 6.0).min(1.0);
-            blocks.push(Block {
+            self.blocks.push(Block {
                 at: sum(
                     [
                         radius * angle.cos(),
@@ -226,7 +228,7 @@ impl Wall {
                 shine: 0.5 * seen,
             });
         }
-        self.blocks(&blocks, eye, at, zoom);
+        self.raster(eye, at, zoom);
         for (lamp, samples) in self.lamps.iter_mut().zip(self.light.chunks_exact(4)) {
             *lamp = samples.iter().sum::<f32>() / 4.0;
         }

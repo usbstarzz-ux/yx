@@ -23,7 +23,7 @@ const LOOKS: [f64; 10] = [0.30, 0.38, 0.46, 0.55, 0.63, 0.70, 0.77, 0.84, 0.92, 
 const SHARPNESS: [(u32, f64); 5] = [(100, 1.0), (85, 0.80), (75, 0.70), (65, 0.58), (50, 0.40)];
 
 const LEAST_PERCENT: u32 = 50;
-const LEAST_PERCENT_TO_START_WITH: u32 = 75;
+const LEAST_PERCENT_TO_START_WITH: u32 = 65;
 const LEAST_LINES: f64 = 540.0;
 
 const MOST_MINUTES: f64 = 30.0;

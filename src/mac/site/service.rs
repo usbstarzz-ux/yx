@@ -35,8 +35,8 @@ fn address(host: &str, path: &str) -> String {
     format!("https://{host}.roblox.com{path}")
 }
 
-fn jar() -> &'static Jar {
-    unsafe { cookies::jar(cookies::shared()) }
+fn jar() -> Arc<Jar> {
+    cookies::shared_jar()
 }
 
 impl Service {
@@ -66,6 +66,65 @@ impl Service {
 
     pub fn is_me(&self, id: u64) -> bool {
         self.me().is_ok_and(|me| me == id)
+    }
+
+    pub fn signed_in(&self) -> bool {
+        self.cookies_for("https://www.roblox.com/")
+            .iter()
+            .any(|cookie| cookie.name == ".ROBLOSECURITY" && !cookie.value.is_empty())
+    }
+
+    pub fn sign_out(&self) {
+        jar().remove(|cookie| cookie.name == ".ROBLOSECURITY");
+    }
+
+    pub fn login(&self, username: &str, password: &str) -> Result<(), String> {
+        let body = format!(
+            "{{\"ctype\":\"Username\",\"cvalue\":{},\"password\":{}}}",
+            quoted(username.trim()),
+            quoted(password)
+        );
+        let (head, answer) = self.request("POST", "auth", "/v2/login", &body)?;
+        if head
+            .headers
+            .iter()
+            .any(|(name, _)| name.to_ascii_lowercase().starts_with("rblx-challenge"))
+        {
+            return Err(say!(
+                "Roblox wants a security check first. Please do this in your browser."
+            ));
+        }
+        let text = String::from_utf8_lossy(&answer);
+        let json = Json::read(text.trim());
+        if (200..=299).contains(&head.status) {
+            let json = json.ok_or_else(|| say!("Roblox gave an answer that makes no sense."))?;
+            if let Some(message) = error_message(&json) {
+                return Err(message);
+            }
+            let needs_step = match json.get("twoStepVerificationData") {
+                Json::Null => false,
+                Json::List(list) => !list.is_empty(),
+                Json::Map(map) => !map.is_empty(),
+                Json::Text(text) => !text.is_empty(),
+                Json::Number(number) => *number != 0.0,
+                Json::Flag(flag) => *flag,
+            };
+            if needs_step {
+                return Err(say!(
+                    "Roblox wants a security check first. Please do this in your browser."
+                ));
+            }
+            return Ok(());
+        }
+        if let Some(message) = json.as_ref().and_then(error_message) {
+            return Err(message);
+        }
+        match head.status {
+            401 | REFUSED => Err(say!("Incorrect username or password.")),
+            404 => Err(say!("Roblox does not know this page.")),
+            TOO_MANY => Err(say!("Roblox wants a short break before the next look.")),
+            status => Err(say!("Roblox answered with error {}.", status)),
+        }
     }
 
     pub fn get(&self, host: &str, path: &str) -> Result<Json, String> {
@@ -98,6 +157,17 @@ impl Service {
     }
 
     fn send(&self, method: &str, host: &str, path: &str, body: &str) -> Result<Json, String> {
+        let (head, answer) = self.request(method, host, path, body)?;
+        understood(&head, answer)
+    }
+
+    fn request(
+        &self,
+        method: &str,
+        host: &str,
+        path: &str,
+        body: &str,
+    ) -> Result<(Response, Vec<u8>), String> {
         let url = address(host, path);
         let changes_something = method != "GET";
         let mut tries = 0;
@@ -145,9 +215,47 @@ impl Service {
                     continue;
                 }
             }
-            return understood(&head, answer);
+            return Ok((head, answer));
         }
     }
+}
+
+fn quoted(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for letter in text.chars() {
+        match letter {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            letter if letter < ' ' => out.push_str(&format!("\\u{:04x}", letter as u32)),
+            letter => out.push(letter),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn error_message(json: &Json) -> Option<String> {
+    let error = json.get("errors").list().first();
+    let message = match error {
+        Some(error) => error.get("message").text().trim(),
+        None => json.get("message").text().trim(),
+    };
+    if message.is_empty() {
+        return None;
+    }
+    let code = error.map_or(0.0, |error| error.get("code").number());
+    if code == 1.0
+        && message
+            .to_ascii_lowercase()
+            .contains("incorrect username or password")
+    {
+        return Some(say!("Incorrect username or password."));
+    }
+    Some(message.to_string())
 }
 
 fn pause_before_the_next_try(head: &Response) -> Option<Duration> {

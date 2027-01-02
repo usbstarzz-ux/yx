@@ -276,3 +276,44 @@ Maintenant : graphismes {} sur 10, pour {} fps.
 Use less memory
 Lower textures and a smaller picture to use less RAM. The game may look simpler.
 Roblox pages
+Animations
+Body
+Catalog
+Clothing
+Create account
+Free
+From {} Robux
+Fun with friends
+Groups
+Home
+Includes {} items
+Incorrect username or password.
+Items
+Messages
+No games to show right now.
+Not for sale right now.
+Nothing in the catalog matches that.
+Password
+People
+Roblox does not know this item.
+Search
+Search games, people and items
+Search the catalog
+Settings
+Sign in
+Sign out
+Signing in…
+Top playing now
+Top revisited
+Trending
+Type your username and password.
+Up and coming
+Use your Roblox account. yx keeps you signed in for Roblox and its games.
+Username
+You are signed in.
+You own this.
+favorites
+{} playing
+Accessories
+Account
+All

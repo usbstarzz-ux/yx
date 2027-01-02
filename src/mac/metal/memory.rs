@@ -117,7 +117,7 @@ const NO: u32 = !0;
 const UNIT: u64 = 256;
 const BINS: usize = 248;
 const LARGE: u64 = 1 << 20;
-const KEPT_EMPTY: f64 = 5.0;
+const KEPT_EMPTY: f64 = 2.0;
 
 #[derive(Clone, Copy)]
 struct Piece {

@@ -402,15 +402,26 @@ pub unsafe fn jar(o: Id) -> &'static Arc<Jar> {
     ivars::<StoreVars>(o).0.get_or_init(Default::default)
 }
 
+fn shared_file() -> PathBuf {
+    data_dir()
+        .join("cookies")
+        .join(super::program_id().replace('/', "_"))
+}
+
 pub fn shared() -> Id {
     static S: OnceLock<Id> = OnceLock::new();
-    *S.get_or_init(|| {
-        new_store(Arc::new(Jar::open(
-            data_dir()
-                .join("cookies")
-                .join(super::program_id().replace('/', "_")),
-        )))
-    })
+    *S.get_or_init(|| new_store(Arc::new(Jar::open(shared_file()))))
+}
+
+pub fn shared_jar() -> Arc<Jar> {
+    static PLAIN: OnceLock<Arc<Jar>> = OnceLock::new();
+    if crate::mac::objc::class_named("NSHTTPCookieStorage").is_some() {
+        unsafe { jar(shared()).clone() }
+    } else {
+        PLAIN
+            .get_or_init(|| Arc::new(Jar::open(shared_file())))
+            .clone()
+    }
 }
 
 unsafe fn changed(object: Id) {
