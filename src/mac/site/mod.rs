@@ -64,5 +64,7 @@ fn loaders(page: &Where) -> &'static [Loader] {
         ],
         Where::Group(_) => &[group::head, group::games, group::roles],
         Where::Groups(_) => &[group::mine],
+        Where::Badge(_) => &[things::badge],
+        Where::Pass(_) => &[things::pass],
     }
 }

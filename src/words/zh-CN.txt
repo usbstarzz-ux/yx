@@ -213,6 +213,10 @@ Roblox 上没有这个游戏。
 You have none in this game yet.
 Make a private server
 Making your private server...
+Roblox does not know this badge.
+Roblox shows no page for this pass.
+See the game
+Game pass
 有好友的服务器
 公共服务器
 现在没有人在玩。

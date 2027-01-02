@@ -213,6 +213,10 @@ Roblox не знає цієї гри.
 You have none in this game yet.
 Make a private server
 Making your private server...
+Roblox does not know this badge.
+Roblox shows no page for this pass.
+See the game
+Game pass
 Сервери з друзями
 Публічні сервери
 Зараз у це ніхто не грає.

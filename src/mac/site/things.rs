@@ -40,7 +40,7 @@ pub fn badge_tiles(json: &Json) -> Vec<Tile> {
             picture: (Kind::Badge, id),
             title: badge.get("name").text().into(),
             about: game.into(),
-            action: Action::Browser(format!("{SITE}/badges/{id}")),
+            action: Action::Go(Where::Badge(id)),
         }
     };
     json.get("data").list().iter().map(tile).collect()
@@ -131,7 +131,7 @@ pub fn inventory(page: &Where, service: &Service, cursor: &str) -> Answer {
                     picture: (Kind::Bundle, id),
                     title: bundle.get("name").text().into(),
                     about: bundle.get("creator").get("name").text().into(),
-                    action: Action::Browser(format!("{SITE}/bundles/{id}")),
+                    action: Action::Go(Where::Item { id, bundle: true }),
                 }
             };
             let tiles = json.get("data").list().iter().map(tile).collect();
@@ -151,7 +151,7 @@ pub fn inventory(page: &Where, service: &Service, cursor: &str) -> Answer {
                     } else {
                         String::new()
                     },
-                    action: Action::Browser(format!("{SITE}/catalog/{id}")),
+                    action: Action::Go(Where::Item { id, bundle: false }),
                 }
             };
             let tiles = json.get("data").list().iter().map(tile).collect();
@@ -200,7 +200,7 @@ pub fn pass_tiles(json: &Json) -> Vec<Tile> {
             picture: (Kind::Pass, id),
             title: pass.get("name").text().trim().into(),
             about,
-            action: Action::Browser(format!("{SITE}/game-pass/{id}")),
+            action: Action::Go(Where::Pass(id)),
         }
     };
     json.get("gamePasses").list().iter().map(tile).collect()
@@ -210,6 +210,84 @@ pub fn passes_of(service: &Service, universe: u64) -> Result<Vec<Tile>, String> 
     let path =
         format!("/game-passes/v1/universes/{universe}/game-passes?passView=Full&pageSize=100");
     Ok(pass_tiles(&service.get("apis", &path)?))
+}
+
+pub fn badge(page: &Where, service: &Service, _: &str) -> Answer {
+    let Where::Badge(id) = page else {
+        return Ok(Found::default());
+    };
+    let badge = match service.get("apis", &format!("/badges/v1/badges/{id}")) {
+        Ok(badge) => badge,
+        Err(reason) => return Ok(vec![Block::Note(reason)].into()),
+    };
+    let name = badge.get("name").text().trim().to_string();
+    if name.is_empty() {
+        return Ok(vec![Block::Note(say!("Roblox does not know this badge."))].into());
+    }
+    let universe = badge.get("awardingUniverse");
+    let game = universe.get("name").text().trim().to_string();
+    let place = universe.get("rootPlaceId").number() as u64;
+    let mut buttons = vec![];
+    if place != 0 {
+        buttons.push(Button::strong(
+            say!("Play"),
+            Action::Join(format!("roblox://placeId={place}")),
+        ));
+        buttons.push(Button::quiet(
+            say!("See the game"),
+            Action::Go(Where::Game(place)),
+        ));
+    }
+    let head = Head {
+        picture: Some((Kind::Badge, *id)),
+        shape: Shape::Square,
+        title: name,
+        under: if game.is_empty() {
+            String::new()
+        } else {
+            say!("by {}", game)
+        },
+        about: String::new(),
+        numbers: vec![],
+        buttons,
+    };
+    let mut blocks = vec![Block::Head(head)];
+    let description = badge.get("description").text().trim().to_string();
+    if !description.is_empty() {
+        blocks.push(Block::Text(description));
+    }
+    Ok(blocks.into())
+}
+
+pub fn pass(page: &Where, service: &Service, _: &str) -> Answer {
+    let Where::Pass(id) = page else {
+        return Ok(Found::default());
+    };
+    let path = format!("/game-passes/v1/game-passes/{id}/product-info");
+    let info = match service.get("apis", &path) {
+        Ok(info) => info,
+        Err(reason) => return Ok(vec![Block::Note(reason)].into()),
+    };
+    let universe = info.get("TargetId").number() as u64;
+    if universe == 0 {
+        return Ok(vec![Block::Note(say!("Roblox shows no page for this pass."))].into());
+    }
+    let price = info.get("Price").number();
+    let about = if price > 0.0 {
+        say!("{} Robux", price)
+    } else {
+        say!("Free")
+    };
+    let head = Head {
+        picture: Some((Kind::Pass, *id)),
+        shape: Shape::Square,
+        title: say!("Game pass"),
+        under: String::new(),
+        about,
+        numbers: vec![],
+        buttons: vec![],
+    };
+    Ok(vec![Block::Head(head)].into())
 }
 
 pub fn passes(page: &Where, service: &Service, _: &str) -> Answer {

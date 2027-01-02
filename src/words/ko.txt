@@ -213,6 +213,10 @@ Roblox에 이 게임이 없어요.
 You have none in this game yet.
 Make a private server
 Making your private server...
+Roblox does not know this badge.
+Roblox shows no page for this pass.
+See the game
+Game pass
 친구가 있는 서버
 공개 서버
 지금은 아무도 플레이하지 않아요.

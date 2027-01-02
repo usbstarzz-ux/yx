@@ -48,6 +48,8 @@ pub enum Where {
     Servers(u64),
     Group(u64),
     Groups(u64),
+    Badge(u64),
+    Pass(u64),
 }
 
 pub fn category_word(text: &str) -> Option<&'static str> {
@@ -180,6 +182,8 @@ impl Where {
                 Where::Servers(id(game)?)
             }
             ["games", "store-section", game] => Where::Store(id(game)?),
+            ["badges", badge, ..] => Where::Badge(id(badge)?),
+            ["game-pass", pass, ..] => Where::Pass(id(pass)?),
             ["games", place] | ["games", place, _] => Where::Game(id(place)?),
             ["communities" | "groups", group, ..] if !["store", "forums"].contains(&mark) => {
                 Where::Group(id(group)?)
@@ -224,6 +228,8 @@ impl Where {
             Where::Group(id) => format!("communities/{id}"),
             Where::Groups(ME) => "my/communities".into(),
             Where::Groups(id) => user(id, "profile"),
+            Where::Badge(id) => format!("badges/{id}"),
+            Where::Pass(id) => format!("game-pass/{id}"),
         };
         format!("{}{path}", SITES[0])
     }

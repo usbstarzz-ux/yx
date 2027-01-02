@@ -213,6 +213,10 @@ Bu adda kimse yok.
 You have none in this game yet.
 Make a private server
 Making your private server...
+Roblox does not know this badge.
+Roblox shows no page for this pass.
+See the game
+Game pass
 Arkadaşlarının sunucuları
 Herkese açık sunucular
 Şu anda bunu kimse oynamıyor.

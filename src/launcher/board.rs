@@ -725,12 +725,28 @@ fn near_server_link(link: Option<&str>) -> Option<String> {
         return None;
     }
     let place = link.split("placeId=").nth(1)?.split(['&', '#', '?', ' ', '/']).next()?.parse::<u64>().ok()?;
-    let service = crate::mac::site::Service::new(vec![]);
-    let servers = crate::mac::net::games::servers(&service, place, crate::mac::net::games::Kind::Public).ok()?;
-    let server = crate::mac::net::games::best_first(servers)
-        .into_iter()
-        .find(|server| !server.id.is_empty() && server.playing + 1 < server.room)?;
-    Some(server.link(place))
+    static KNOWN: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<u64, (f64, String)>>> =
+        std::sync::OnceLock::new();
+    const FRESH: f64 = 120.0;
+    let now = crate::mac::appkit::ui::now();
+    let known = KNOWN.get_or_init(Default::default);
+    if let Ok(mut map) = known.lock() {
+        if let Some((saw, link)) = map.get(&place) {
+            if now - saw < FRESH {
+                return Some(link.clone());
+            }
+        }
+        let service = crate::mac::site::Service::new(vec![]);
+        let servers = crate::mac::net::games::servers(&service, place, crate::mac::net::games::Kind::Public).ok()?;
+        let server = crate::mac::net::games::best_first(servers)
+            .into_iter()
+            .find(|server| !server.id.is_empty() && server.playing + 1 < server.room)?;
+        let picked = server.link(place);
+        map.insert(place, (now, picked.clone()));
+        Some(picked)
+    } else {
+        None
+    }
 }
 
 fn note_of_a_failed_start() -> PathBuf {
