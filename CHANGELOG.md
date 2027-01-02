@@ -14,10 +14,12 @@
 - Intel integrated graphics on Mesa default to the OpenGL path in Auto mode; explicit Graphics settings still override it.
 - Weak PCs get lower texture and quality defaults; CPU pinning is skipped on small and hybrid CPUs.
 - Metal memory pools release empty blocks sooner under memory pressure.
+- The launcher now writes `GraphicsQualityLevel` (1–21) together with `SavedQualityLevel` and clears `MaxQualityEnabled` when lowering, so the chosen level reaches rendering.
+- Weak laptops and shared-memory graphics start Auto, Quality and Balanced at 50% render size instead of 65%; strong dedicated cards are unchanged.
 
 **Measured**
 
-- In-game memory counter of Roblox (*Flex Your FPS And Ping!*, place 18667984660, graphics quality 1, 1920×1080, yx 0.1.9): about 826 MB at 100% render size and about 680 MB at 50%. Lowest textures 825 MB, unified memory 833 MB, 1 GB card cap 810 MB, OpenGL 916 MB, 8-player server 801 MB. Roblox core memory about 520 MB (bytecode 119 MB, shadow map 96 MB). 300–400 MB was not reached on this PC.
+- In-game memory counter of Roblox (*Flex Your FPS And Ping!*, place 18667984660, graphics quality 1, 1920×1080, yx 0.1.9): about 780–886 MB depending on the server. Same-server A/B: 779.5 MB at 100% render size vs 792.6 MB at 50%. Lowest textures 825 MB, unified memory 833 MB, 1 GB card cap 810 MB, OpenGL 916 MB. Roblox core memory about 545 MB (bytecode 119 MB, shadow map 96 MB). 300–400 MB was not reached on this PC; a Windows player in the same place showed 319 MB.
 
 ## 0.1.8 (1 January 2027)
 

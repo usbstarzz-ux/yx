@@ -391,6 +391,19 @@ mod tests {
     }
 
     #[test]
+    fn sharpness_override_is_kept() {
+        assert_eq!(Settings::default().sharpness, None);
+        for percent in SHARPNESS {
+            let text = format!("sharpness = {percent}");
+            assert_eq!(Settings::read(&text).sharpness, Some(percent));
+        }
+        assert_eq!(Settings::read("sharpness = 20").sharpness, Some(50));
+        assert_eq!(Settings::read("sharpness = 120").sharpness, Some(100));
+        assert!(!Settings::default().low_memory);
+        assert!(Settings::read("low-memory = on").low_memory);
+    }
+
+    #[test]
     fn numbers() {
         for (text, rate) in [
             ("Screen", Rate::Screen),

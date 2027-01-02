@@ -61,8 +61,11 @@ const BALANCED: u32 = 1;
 const FINEST: u32 = 2;
 
 const LEVEL: &str = "SavedQualityLevel";
+const ENGINE: &str = "GraphicsQualityLevel";
 const STYLE: &str = "GraphicsOptimizationMode";
+const MAX_QUALITY: &str = "MaxQualityEnabled";
 const FRAME_LIMIT: &str = "FramerateCap";
+const ENGINE_LEVELS: u32 = 21;
 pub const NO_LIMIT: u32 = 9999;
 const CHOSEN: &str = "chosen";
 
@@ -182,12 +185,35 @@ fn get(text: &str, name: &str) -> Option<u32> {
     text[start..end].trim().parse().ok()
 }
 
-fn put(text: &str, kind: &str, name: &str, value: u32) -> String {
+fn put_text(text: &str, kind: &str, name: &str, value: &str) -> String {
     if let Some((start, end)) = place_of(text, name) {
         return format!("{}{value}{}", &text[..start], &text[end..]);
     }
     let line = format!("\t<{kind} name=\"{name}\">{value}</{kind}>\n\t\t</Properties>");
     text.replacen("</Properties>", &line, 1)
+}
+
+fn put(text: &str, kind: &str, name: &str, value: u32) -> String {
+    put_text(text, kind, name, &value.to_string())
+}
+
+fn engine_level(level: u32) -> Option<u32> {
+    if !(1..=HIGHEST).contains(&level) {
+        return None;
+    }
+    let spread = ENGINE_LEVELS - 1;
+    let half = (HIGHEST - 1) / 2;
+    Some(1 + ((level - 1) * spread + half) / (HIGHEST - 1))
+}
+
+fn relax_max_quality(text: &str) -> String {
+    let Some((start, end)) = place_of(text, MAX_QUALITY) else {
+        return text.to_string();
+    };
+    if !text[start..end].trim().eq_ignore_ascii_case("true") {
+        return text.to_string();
+    }
+    format!("{}false{}", &text[..start], &text[end..])
 }
 
 fn change(file: &Path, change: impl FnOnce(String) -> String) -> std::io::Result<()> {
@@ -261,7 +287,16 @@ impl Notes {
 fn set_graphics(file: &Path, graphics: Graphics) -> std::io::Result<()> {
     change(file, |text| {
         let text = put(&text, "token", STYLE, graphics.style);
-        put(&text, "token", LEVEL, graphics.level)
+        let text = put(&text, "token", LEVEL, graphics.level);
+        let text = match engine_level(graphics.level) {
+            Some(level) => put(&text, "int", ENGINE, level),
+            None => text,
+        };
+        if graphics.level < HIGHEST {
+            relax_max_quality(&text)
+        } else {
+            text
+        }
     })
 }
 
@@ -478,6 +513,83 @@ mod tests {
         assert_eq!(get(&text, LEVEL), Some(3));
         assert_eq!(text.matches(LEVEL).count(), 1);
         assert_eq!(text.matches("</Properties>").count(), 1);
+    }
+
+    #[test]
+    fn dial_levels_span_the_engine_range() {
+        let levels: Vec<_> = (1..=HIGHEST)
+            .map(|level| engine_level(level).unwrap())
+            .collect();
+        assert_eq!(levels, [1, 3, 5, 8, 10, 12, 14, 17, 19, 21]);
+        assert!(levels.windows(2).all(|pair| pair[0] < pair[1]));
+        assert_eq!((levels[0], levels[levels.len() - 1]), (1, ENGINE_LEVELS));
+        assert_eq!(engine_level(0), None);
+        assert_eq!(engine_level(HIGHEST + 1), None);
+    }
+
+    #[test]
+    fn engine_level_goes_with_the_dial() {
+        let folder = folder("engine");
+        let file = folder.join("settings.xml");
+        let read = || fs::read_to_string(&file).unwrap();
+        set_graphics(
+            &file,
+            Graphics {
+                level: 10,
+                style: FINEST,
+            },
+        )
+        .unwrap();
+        let text = read();
+        assert_eq!(
+            (get(&text, LEVEL), get(&text, ENGINE), get(&text, STYLE)),
+            (Some(10), Some(21), Some(FINEST))
+        );
+        assert_eq!(text.matches("name=\"GraphicsQualityLevel\"").count(), 1);
+        set_graphics(
+            &file,
+            Graphics {
+                level: 4,
+                style: BALANCED,
+            },
+        )
+        .unwrap();
+        let text = read();
+        assert_eq!(
+            (get(&text, LEVEL), get(&text, ENGINE), get(&text, STYLE)),
+            (Some(4), Some(8), Some(BALANCED))
+        );
+        assert_eq!(text.matches("name=\"GraphicsQualityLevel\"").count(), 1);
+        assert_eq!(text.matches("</Properties>").count(), 1);
+        assert_eq!(get(&text, MAX_QUALITY), None);
+        assert!(!text.contains("MaxQualityEnabled"));
+
+        let maxed = put_text(&text, "bool", MAX_QUALITY, "true");
+        fs::write(&file, &maxed).unwrap();
+        set_graphics(
+            &file,
+            Graphics {
+                level: 9,
+                style: FINEST,
+            },
+        )
+        .unwrap();
+        let text = read();
+        assert_eq!(get(&text, ENGINE), Some(19));
+        assert!(text.contains("<bool name=\"MaxQualityEnabled\">false</bool>"));
+
+        let maxed = put_text(&text, "bool", MAX_QUALITY, "true");
+        fs::write(&file, &maxed).unwrap();
+        set_graphics(
+            &file,
+            Graphics {
+                level: 10,
+                style: FINEST,
+            },
+        )
+        .unwrap();
+        assert!(read().contains("<bool name=\"MaxQualityEnabled\">true</bool>"));
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

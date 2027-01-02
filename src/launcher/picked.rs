@@ -1,5 +1,5 @@
 use super::auto::{choose, learn, Bounds, Choice, Limit};
-use super::hardware::Hardware;
+use super::hardware::{Class, Hardware};
 use super::history::Session;
 use super::measure::Speed;
 use super::settings::{Graphics, Rate, Settings};
@@ -158,6 +158,12 @@ impl Picked {
         let machine = facts
             .hardware
             .machine(facts.speed, way == Way::OpenGl, on_battery);
+        let weak = facts.hardware.class() == Class::Weak
+            || facts
+                .hardware
+                .card
+                .as_ref()
+                .is_some_and(|card| card.shares_memory);
         let choice = settings.mode.wish(settings.far_view).map(|wish| {
             let costs = learn(&facts.history, &machine, facts.universe);
             let bounds = Bounds {
@@ -165,6 +171,7 @@ impl Picked {
                 most: facts.most.filter(|_| settings.mode == Mode::Auto),
                 percent: settings.sharpness,
                 sharpness_stays: way == Way::OpenGl,
+                weak,
             };
             choose(wish, &machine, &costs, bounds)
         });
@@ -484,6 +491,72 @@ mod tests {
         assert_eq!(rate(&facts, &auto), Rate::Unlimited);
         facts.history[0].hot = 0.6;
         assert_eq!(rate(&facts, &Settings::default()), Rate::Most(60));
+    }
+
+    #[test]
+    fn weak_and_shared_hardware_start_lower() {
+        let slow = Speed {
+            card: Some(0.02),
+            processor: 0.1,
+        };
+        let strong = Facts {
+            speed: Some(slow),
+            ..facts()
+        };
+        let auto = Settings::default();
+        assert_eq!(Picked::new(&auto, &strong).percent(&auto), 65);
+
+        let mut weak_card = facts();
+        let card = weak_card.hardware.card.as_mut().unwrap();
+        card.name = "NVIDIA GeForce GT 1030".into();
+        card.shares_memory = false;
+        card.memory = 2 << 30;
+        weak_card.speed = Some(slow);
+        assert_eq!(Picked::new(&auto, &weak_card).percent(&auto), 50);
+
+        let mut shared = facts();
+        let card = shared.hardware.card.as_mut().unwrap();
+        card.name = "Intel(R) UHD Graphics 630 (CFL GT2)".into();
+        card.shares_memory = true;
+        card.memory = 4 << 30;
+        card.driver = "Intel open-source Mesa driver, Mesa 25.1".into();
+        shared.hardware.laptop = true;
+        shared.speed = Some(slow);
+        let vulkan = Settings {
+            graphics: Graphics::Vulkan,
+            ..Settings::default()
+        };
+        assert_eq!(Picked::new(&vulkan, &shared).percent(&vulkan), 50);
+        let fps = Settings {
+            mode: Mode::Fps,
+            graphics: Graphics::Vulkan,
+            ..Settings::default()
+        };
+        assert_eq!(Picked::new(&fps, &shared).percent(&fps), 50);
+        let wished = Settings {
+            sharpness: Some(75),
+            graphics: Graphics::Vulkan,
+            ..Settings::default()
+        };
+        assert_eq!(Picked::new(&wished, &shared).percent(&wished), 75);
+
+        let mut apple = facts();
+        let card = apple.hardware.card.as_mut().unwrap();
+        card.name = "Apple M1 (G13G B1)".into();
+        card.shares_memory = true;
+        card.driver = String::new();
+        apple.hardware.laptop = false;
+        apple.speed = Some(slow);
+        assert_eq!(apple.hardware.class(), Class::Middle);
+        assert_eq!(Picked::new(&vulkan, &apple).percent(&vulkan), 50);
+
+        let mut shared_desktop = shared;
+        shared_desktop.hardware.laptop = false;
+        assert_eq!(Picked::new(&vulkan, &shared_desktop).percent(&vulkan), 50);
+
+        let normal = Settings::default();
+        let picked = Picked::new(&normal, &facts());
+        assert_eq!((picked.level(), picked.percent(&normal)), (10, 100));
     }
 
     #[test]

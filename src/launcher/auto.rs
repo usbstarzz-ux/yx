@@ -25,6 +25,7 @@ const SHARPNESS: [(u32, f64); 5] = [(100, 1.0), (85, 0.80), (75, 0.70), (65, 0.5
 const LEAST_PERCENT: u32 = 50;
 const LEAST_PERCENT_TO_START_WITH: u32 = 65;
 const LEAST_LINES: f64 = 540.0;
+const COST_NOISE: f64 = 0.05;
 
 const MOST_MINUTES: f64 = 30.0;
 const LEAST_MINUTES_OF_A_GAME: f64 = 3.0;
@@ -132,6 +133,7 @@ pub struct Bounds {
     pub most: Option<u32>,
     pub percent: Option<u32>,
     pub sharpness_stays: bool,
+    pub weak: bool,
 }
 
 struct Plan<'a> {
@@ -141,6 +143,7 @@ struct Plan<'a> {
     goal: f64,
     percent: Option<u32>,
     sharpness_moves: bool,
+    weak: bool,
 }
 
 pub fn least_percent(lines: u32) -> u32 {
@@ -150,10 +153,18 @@ pub fn least_percent(lines: u32) -> u32 {
 }
 
 impl Plan<'_> {
+    fn least_percent_to_start_with(&self) -> u32 {
+        if self.weak {
+            LEAST_PERCENT
+        } else {
+            LEAST_PERCENT_TO_START_WITH
+        }
+    }
+
     fn lowest(&self) -> u32 {
         let least = least_percent(self.machine.size[1]);
         if self.sharpness_moves {
-            least.max(LEAST_PERCENT_TO_START_WITH)
+            least.max(self.least_percent_to_start_with())
         } else {
             least
         }
@@ -220,16 +231,37 @@ impl Plan<'_> {
                 known.filter(|percent| *percent >= self.lowest()).collect()
             }
         };
-        levels
+        let fitting: Vec<(u32, u32)> = levels
             .flat_map(|level| percents.iter().map(move |percent| (level, *percent)))
             .filter(|(level, percent)| self.fits(*level, *percent, SHARE_OF_A_PICTURE))
-            .max_by(|a, b| self.worth(a.0, a.1).total_cmp(&self.worth(b.0, b.1)))
-            .unwrap_or_else(|| {
-                let card = self.card(lowest, 100, self.costs.card.usual);
-                let card_is_slow = card > self.processor(lowest, self.costs.processor.usual);
-                let percent = if card_is_slow { self.lowest() } else { 100 };
-                (lowest, self.percent.unwrap_or(percent))
-            })
+            .collect();
+        let best = fitting
+            .iter()
+            .copied()
+            .max_by(|a, b| self.worth(a.0, a.1).total_cmp(&self.worth(b.0, b.1)));
+        if let Some(best) = best {
+            if !self.weak {
+                return best;
+            }
+            let best_cost = self.card(best.0, best.1, self.costs.card.usual);
+            let lower_percent = fitting
+                .iter()
+                .copied()
+                .filter(|(_, percent)| *percent < best.1)
+                .filter(|(level, percent)| {
+                    let cost = self.card(*level, *percent, self.costs.card.usual);
+                    (cost - best_cost).abs() <= COST_NOISE * cost.max(best_cost)
+                })
+                .min_by(|a, b| {
+                    a.1.cmp(&b.1)
+                        .then_with(|| self.worth(b.0, b.1).total_cmp(&self.worth(a.0, a.1)))
+                });
+            return lower_percent.unwrap_or(best);
+        }
+        let card = self.card(lowest, 100, self.costs.card.usual);
+        let card_is_slow = card > self.processor(lowest, self.costs.processor.usual);
+        let percent = if card_is_slow { self.lowest() } else { 100 };
+        (lowest, self.percent.unwrap_or(percent))
     }
 
     fn limit(&self, level: u32, percent: u32) -> Limit {
@@ -276,6 +308,7 @@ pub fn choose(wish: Wish, machine: &Machine, costs: &Costs, bounds: Bounds) -> C
         goal: goal(wish, machine),
         percent: bounds.percent,
         sharpness_moves: bounds.percent.is_none() && !bounds.sharpness_stays,
+        weak: bounds.weak,
     };
     let for_the_memory = highest_for_the_memory(machine);
     let highest = match wish {
@@ -420,6 +453,7 @@ mod tests {
             goal: choice.goal,
             percent: None,
             sharpness_moves: true,
+            weak: false,
         };
         let card = plan.card(choice.level, choice.percent, costs.card.usual);
         card.max(plan.processor(choice.level, costs.processor.usual))
@@ -468,6 +502,7 @@ mod tests {
                 goal: 60.0,
                 percent: None,
                 sharpness_moves: true,
+                weak: false,
             };
             plan.worth(choice.level, choice.percent)
         };
@@ -588,6 +623,64 @@ mod tests {
     }
 
     #[test]
+    fn weak_hardware_starts_at_a_lower_scale() {
+        let weak = Bounds {
+            weak: true,
+            ..Bounds::default()
+        };
+        let slow = pc(0.045, 0.4, 8, 8, 60.0);
+        assert_eq!(
+            choose(Wish::Auto, &slow, &AS_ASSUMED, Bounds::default()).percent,
+            65
+        );
+        assert_eq!(
+            choose(Wish::Auto, &slow, &AS_ASSUMED, weak).percent,
+            50
+        );
+        assert_eq!(
+            choose(Wish::Fps { far: true }, &slow, &AS_ASSUMED, Bounds::default()).percent,
+            65
+        );
+        assert_eq!(
+            choose(Wish::Fps { far: true }, &slow, &AS_ASSUMED, weak).percent,
+            50
+        );
+        let strong = pc(1.0, 1.0, 16, 16, 144.0);
+        let choice = choose(Wish::Auto, &strong, &AS_ASSUMED, Bounds::default());
+        assert_eq!((choice.level, choice.percent), (10, 100));
+        let choice = choose(Wish::Auto, &strong, &AS_ASSUMED, weak);
+        assert_eq!((choice.level, choice.percent), (10, 100));
+    }
+
+    #[test]
+    fn weak_hardware_prefers_a_lower_percent_at_equal_cost() {
+        let machine = pc(0.15, 0.6, 8, 16, 60.0);
+        let strong = choose(Wish::Auto, &machine, &AS_ASSUMED, Bounds::default());
+        assert_eq!((strong.level, strong.percent), (3, 100));
+        let weak = choose(
+            Wish::Auto,
+            &machine,
+            &AS_ASSUMED,
+            Bounds {
+                weak: true,
+                ..Bounds::default()
+            },
+        );
+        assert_eq!((weak.level, weak.percent), (4, 85));
+        let wished = choose(
+            Wish::Auto,
+            &machine,
+            &AS_ASSUMED,
+            Bounds {
+                weak: true,
+                percent: Some(75),
+                ..Bounds::default()
+            },
+        );
+        assert_eq!(wished.percent, 75);
+    }
+
+    #[test]
     fn what_the_player_wants_counts() {
         for machine in machines() {
             for percent in [100, 75, 50] {
@@ -596,6 +689,7 @@ mod tests {
                     percent: Some(percent),
                     before: Some(9),
                     sharpness_stays: false,
+                    weak: false,
                 };
                 for wish in [Wish::Auto, Wish::Quality, Wish::Fps { far: true }] {
                     let choice = choose(wish, &machine, &AS_ASSUMED, bounds);
